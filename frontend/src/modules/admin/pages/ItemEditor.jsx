@@ -259,6 +259,14 @@ const ItemEditor = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (isProduct) {
+            if (!formData.name?.trim()) return toast.error('Please enter the product title');
+            if (!formData.categories?.[0]?.category) return toast.error('Please select a main category');
+            if (!(Number(formData.sellingPrice) > 0)) return toast.error('Please enter the offer price');
+            if (!(Number(formData.originalPrice) > 0)) return toast.error('Please enter the original price');
+        }
+
         try {
             const endpoint = isCategory ? '/categories' : (isSubcategory ? '/subcategories' : '/products');
 
@@ -624,34 +632,6 @@ const ItemEditor = () => {
                                         ]}
                                         disabled={isViewMode}
                                     />
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <Select
-                                            label="Main Category"
-                                            value={formData.categories?.[0]?.category || ''}
-                                            onChange={(e) => handleCategoryChange(formData.categories?.[0]?.id, 'category', e.target.value)}
-                                            options={[
-                                                { label: 'Select Category', value: '' },
-                                                ...Object.keys(CATEGORY_HIERARCHY).map(cat => ({
-                                                    label: cat.toUpperCase(),
-                                                    value: cat
-                                                }))
-                                            ]}
-                                            disabled={isViewMode}
-                                        />
-                                        <Select
-                                            label="Sub-Category"
-                                            value={formData.categories?.[0]?.subcategory || ''}
-                                            onChange={(e) => handleCategoryChange(formData.categories?.[0]?.id, 'subcategory', e.target.value)}
-                                            options={[
-                                                { label: 'Select Sub-Category', value: '' },
-                                                ...(CATEGORY_HIERARCHY[formData.categories?.[0]?.category] || []).map(sub => ({
-                                                    label: sub,
-                                                    value: sub
-                                                }))
-                                            ]}
-                                            disabled={isViewMode || !formData.categories[0]?.category}
-                                        />
-                                    </div>
                                 </div>
                             )}
 
