@@ -1,6 +1,6 @@
 
 
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { ShopProvider } from './context/ShopContext';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './modules/user/components/Navbar';
@@ -65,7 +65,6 @@ import UserManagement from './modules/admin/pages/UserManagement';
 import UserView from './modules/admin/pages/UserView';
 import ReviewModeration from './modules/admin/pages/ReviewModeration';
 import SupportManagement from './modules/admin/pages/SupportManagement';
-import ContactInquiries from './modules/admin/pages/ContactInquiries';
 import BannerManagement from './modules/admin/pages/BannerManagement';
 import OfferManagement from './modules/admin/pages/OfferManagement';
 import GlobalNotificationManager from './modules/admin/pages/GlobalNotificationManager';
@@ -79,6 +78,7 @@ import GlobalSettings from './modules/admin/pages/GlobalSettings';
 import SectionManagement from './modules/admin/pages/SectionManagement';
 import SectionEditor from './modules/admin/pages/SectionEditor';
 import DynamicPageEditor from './modules/admin/pages/DynamicPageEditor';
+import PoliciesPagesHub from './modules/admin/pages/PoliciesPagesHub';
 import PlatformSettingsPage from './modules/admin/pages/PlatformSettingsPage';
 import AttributeManagement from './modules/admin/pages/AttributeManagement';
 import SocialMediaManager from './modules/admin/pages/SocialMediaManager';
@@ -101,6 +101,17 @@ import VideoCallCart from './modules/user/pages/VideoCallCart';
 import VideoCallSchedule from './modules/user/pages/VideoCallSchedule';
 import VideoCallBookings from './modules/user/pages/VideoCallBookings';
 import AdminVideoCalls from './modules/admin/pages/AdminVideoCalls';
+import EventsPage from './modules/user/pages/EventsPage';
+import GalleryPage from './modules/user/pages/GalleryPage';
+import DocumentsPage from './modules/user/pages/DocumentsPage';
+import SuggestionsBoard from './modules/user/pages/SuggestionsBoard';
+import TrackOrderPage from './modules/user/pages/TrackOrderPage';
+import InquiryManagement from './modules/admin/pages/InquiryManagement';
+import StoreManagement from './modules/admin/pages/StoreManagement';
+import EventManagement from './modules/admin/pages/EventManagement';
+import GalleryManagement from './modules/admin/pages/GalleryManagement';
+import DocumentManagement from './modules/admin/pages/DocumentManagement';
+import NewsletterList from './modules/admin/pages/NewsletterList';
 
 const ScrollToTop = () => {
   const { pathname, key } = useLocation();
@@ -158,6 +169,13 @@ const AppContent = () => {
             <Route path="/warranty-info" element={<WarrantyInfo />} />
             <Route path="/customization" element={<CustomizationPage />} />
             <Route path="/stores" element={<StoreLocator />} />
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/gallery" element={<GalleryPage />} />
+            <Route path="/catalogue" element={<DocumentsPage group="catalogue" />} />
+            <Route path="/company-documents" element={<DocumentsPage group="company" />} />
+            <Route path="/suggestions" element={<SuggestionsBoard />} />
+            <Route path="/track-order" element={<TrackOrderPage />} />
+            <Route path="/try-at-home" element={<Navigate to="/shop?tryAtHome=true" replace />} />
             <Route path="/services/:category/:slug" element={<ServicesPage />} />
             <Route path="/services" element={<ServicesPage />} />
             <Route path="/craft" element={<CraftsmanshipPage />} />
@@ -220,7 +238,7 @@ const AppContent = () => {
                     <Route path="/subscriptions" element={<SubscriptionList />} />
                     <Route path="/reviews" element={<ReviewModeration />} />
                     <Route path="/support" element={<SupportManagement />} />
-                    <Route path="/support/inquiries" element={<ContactInquiries />} />
+                    <Route path="/support/inquiries" element={<Navigate to="/admin/inquiries" replace />} />
                     <Route path="/banners" element={<BannerManagement />} />
                     <Route path="/notifications" element={<GlobalNotificationManager />} />
                     <Route path="/notifications/add" element={<AddNotification />} />
@@ -229,6 +247,7 @@ const AppContent = () => {
                     <Route path="/blogs" element={<BlogManagement />} />
                     <Route path="/sections" element={<SectionManagement />} />
                     <Route path="/sections/:id" element={<SectionEditor />} />
+                    <Route path="/pages" element={<PoliciesPagesHub />} />
                     <Route path="/pages/:pageId" element={<DynamicPageEditor />} />
                     <Route path="/settings" element={<GlobalSettings />} />
                     <Route path="/platform-settings" element={<PlatformSettingsPage />} />
@@ -238,6 +257,13 @@ const AppContent = () => {
                     <Route path="/guidelines" element={<ContentLibraryManager mode="guideline" />} />
                     <Route path="/videos" element={<ContentLibraryManager mode="video" />} />
                     <Route path="/resources" element={<ContentLibraryManager mode="guideline" />} />
+                    <Route path="/inquiries" element={<InquiryManagement />} />
+                    <Route path="/stores" element={<StoreManagement />} />
+                    <Route path="/events" element={<EventManagement />} />
+                    <Route path="/gallery" element={<GalleryManagement />} />
+                    <Route path="/catalogue" element={<DocumentManagement group="catalogue" />} />
+                    <Route path="/company-documents" element={<DocumentManagement group="company" />} />
+                    <Route path="/newsletter" element={<NewsletterList />} />
 
                   </Routes>
                 </AdminLayout>

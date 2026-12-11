@@ -230,6 +230,7 @@ const Home = () => {
 
             {/* GOLD MINE 10+1 MONTHLY PLAN BANNER */}
             <GoldMinePlanBanner />
+            <GoldMinePlanBanner variant="machines" />
 
             {/* PERFECT GIFT SECTION */}
             <PerfectGift />

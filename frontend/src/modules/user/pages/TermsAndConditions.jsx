@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { FileText, ShieldCheck, Scale, AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
+import { cleanRichHtml, hasRichContent } from '../../../utils/richText';
+import { DEFAULT_PAGE_CONTENT } from '../../../data/defaultPageContent';
+
+// Same built-in text the admin editor starts from (Admin → Policies & Pages)
+const PAGE_DEFAULT = DEFAULT_PAGE_CONTENT['terms-conditions'];
 
 const TermsAndConditions = () => {
     const navigate = useNavigate();
@@ -24,14 +29,14 @@ const TermsAndConditions = () => {
 
     const defaultSections = [
         {
-            title: "1. Acceptance of Terms",
+            title: PAGE_DEFAULT.sections[0].title,
             icon: <ShieldCheck className="w-6 h-6" />,
-            content: "By accessing and using HG Enterprises, you agree to be bound by these Terms and Conditions. Our services are provided to you subject to your compliance with these terms."
+            content: PAGE_DEFAULT.sections[0].content
         },
         {
-            title: "2. Product Information",
+            title: PAGE_DEFAULT.sections[1].title,
             icon: <FileText className="w-6 h-6" />,
-            content: "We strive to display products as accurately as possible. However, due to the nature of jewelry (lighting, screen resolution), actual colors and sizes may vary slightly."
+            content: PAGE_DEFAULT.sections[1].content
         }
     ];
 
@@ -50,7 +55,9 @@ const TermsAndConditions = () => {
                 <div className="text-center mb-10 md:mb-16">
                     <span className="text-[#D39A9F] text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] mb-3 block">Legal Information</span>
                     <h1 className="text-3xl md:text-5xl font-serif text-black mb-4 tracking-tight font-normal uppercase">
-                        <span className="italic text-[#D39A9F] normal-case">{pageContent?.title || 'Terms'}</span> & Conditions
+                        {pageContent?.title && !/^terms\s*(and|&)\s*conditions$/i.test(pageContent.title.trim())
+                            ? <span className="italic text-[#D39A9F] normal-case">{pageContent.title}</span>
+                            : <><span className="italic text-[#D39A9F] normal-case">Terms</span> & Conditions</>}
                     </h1>
                     <div className="w-16 md:w-20 h-[1px] bg-[#EBCDD0] mx-auto mb-4"></div>
                 </div>
@@ -60,11 +67,18 @@ const TermsAndConditions = () => {
                         <div className="flex justify-center p-20">
                             <RefreshCw className="w-8 h-8 animate-spin text-[#D39A9F]" />
                         </div>
-                    ) : pageContent ? (
+                    ) : pageContent && hasRichContent(pageContent.content) ? (
+                        <>
                         <div
                             className="prose prose-lg max-w-none font-serif text-gray-700 dynamic-content"
-                            dangerouslySetInnerHTML={{ __html: pageContent.content }}
+                            dangerouslySetInnerHTML={{ __html: cleanRichHtml(pageContent.content) }}
                         />
+                        {pageContent.updatedAt && (
+                            <p className="mt-10 text-[11px] uppercase tracking-widest text-gray-400">
+                                Last updated {new Date(pageContent.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                            </p>
+                        )}
+                        </>
                     ) : (
                         <div className="space-y-6 md:space-y-8">
                             <p className="text-gray-600 mb-10 md:mb-16 leading-relaxed text-sm md:text-base font-serif text-center max-w-2xl mx-auto">

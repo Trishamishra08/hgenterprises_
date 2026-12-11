@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
+import { buildQuillModules } from '../../../utils/quillConfig';
+
+const contentQuillModules = buildQuillModules();
 import { Plus, Save, Trash2, Eye, EyeOff, FileText, ExternalLink, PlayCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../../utils/api';
@@ -248,7 +251,7 @@ const ContentLibraryManager = ({ mode }) => {
                                 <div>
                                     <span className="text-xs font-bold uppercase tracking-wider text-gray-500">Content</span>
                                     <div className="mt-1 bg-white">
-                                        <ReactQuill theme="snow" value={selected.content} onChange={(v) => setSelected((s) => ({ ...s, content: v }))} />
+                                        <ReactQuill theme="snow" modules={contentQuillModules} value={selected.content} onChange={(v) => setSelected((s) => ({ ...s, content: v }))} />
                                     </div>
                                 </div>
                             )}

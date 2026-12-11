@@ -593,6 +593,7 @@ export const ShopProvider = ({ children }) => {
             getProductById, addProduct, updateProduct,
             getOrderById, updateOrderStatus, getReturns, userReviews,
             refreshOrders: fetchPrivateData,
+            refreshAdminData: fetchPrivateData,
             addToRecentlyViewed, getRecentlyViewed, recentlyViewedIds
         }}>
             {children}

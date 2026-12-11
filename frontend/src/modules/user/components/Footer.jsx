@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Facebook, Twitter, Instagram, Youtube, Truck, Mail, Phone, MapPin, Heart, ShieldCheck, Star } from 'lucide-react';
+import { Facebook, Twitter, Instagram, Youtube, Truck, Mail, Phone, MapPin, Heart, ShieldCheck, Star, MessageCircle } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import hgLogoPremium from '../assets/logo_final.jpg';
 import { useShop } from '../../../context/ShopContext';
 import api from '../../../utils/api';
 import { SOCIAL_PLATFORMS } from '../../../utils/socialPlatforms';
+import { getWhatsAppNumber, whatsappLink } from '../../../utils/contact';
 
 
 const Footer = () => {
@@ -18,7 +19,7 @@ const Footer = () => {
         footerSubTagline: 'Crafted for You.',
         footerDescription: 'HG Enterprises brings you the finest handcrafted jewellery, blending traditional artistry with modern sophistication. Discover a world of exquisite brilliance.',
         address: 'RNO.4 GULBERG CHAWL DAMU, NAGAR AKURLI ROAD, Kandivali East, Mumbai, Maharashtra, India, 400101',
-        phone: '+91 90760 62592',
+        phone: '+91 87790 07979',
         email: 'concierge@hgjewels.com',
 
         footerColumn1Title: 'Experience',
@@ -92,11 +93,48 @@ const Footer = () => {
         ...(settings.footerPoliciesLinks || []).filter((l) => !l.path?.startsWith('/policies/')),
         ...dynamicPolicies.map((p) => ({ name: p.title, path: `/policies/${p.slug}` })),
     ];
-    const worldLinks = [
+    // Always-present links are appended to whatever the admin saved; duplicates (same path) are dropped
+    const uniqueByPath = (links) => links.filter((l, i, arr) => l?.path && arr.findIndex((x) => x.path === l.path) === i);
+    const experienceLinks = uniqueByPath([
+        ...(settings.footerExperienceLinks || []),
+        { name: 'Track Order', path: '/track-order' },
+        { name: 'Locate Our Store', path: '/stores' },
+        { name: 'Try at Home', path: '/try-at-home' },
+    ]);
+    const worldLinks = uniqueByPath([
         ...(settings.footerWorldLinks || []),
-        { name: 'Resource Centre', path: '/resources' },
+        { name: 'Jewellery Guide', path: '/guidelines/jewellery' },
         ...guideDepartments.map((d) => ({ name: `${d.charAt(0).toUpperCase()}${d.slice(1)} Guide`, path: `/guidelines/${d}` })),
-    ];
+        { name: 'Catalogue Book', path: '/catalogue' },
+        { name: 'Company Documents', path: '/company-documents' },
+        { name: 'Events', path: '/events' },
+        { name: 'Gallery', path: '/gallery' },
+        { name: 'Suggestions Board', path: '/suggestions' },
+        { name: 'Resource Centre', path: '/resources' },
+    ]);
+    const policyLinksAll = uniqueByPath([
+        ...policyLinks,
+        { name: 'Privacy Policy', path: '/privacy' },
+        { name: 'Terms & Conditions', path: '/terms' },
+    ]);
+
+    const [subEmail, setSubEmail] = useState('');
+    const [subState, setSubState] = useState({ status: 'idle', message: '' });
+    const subscribe = async (e) => {
+        e.preventDefault();
+        if (!/^\S+@\S+\.\S+$/.test(subEmail.trim())) {
+            setSubState({ status: 'error', message: 'Please enter a valid email' });
+            return;
+        }
+        setSubState({ status: 'sending', message: '' });
+        try {
+            const { data } = await api.post('/newsletter', { email: subEmail.trim(), source: 'footer' });
+            setSubState({ status: 'done', message: data?.message || 'Subscribed!' });
+            setSubEmail('');
+        } catch (err) {
+            setSubState({ status: 'error', message: err.response?.data?.message || 'Could not subscribe right now' });
+        }
+    };
 
     if (isOrderSuccess) return null;
 
@@ -133,8 +171,8 @@ const Footer = () => {
                     {/* Links */}
                     <div className="lg:col-span-5 grid grid-cols-3 gap-4">
                         {[
-                            { title: settings.footerColumn1Title, links: settings.footerExperienceLinks },
-                            { title: settings.footerColumn2Title, links: policyLinks },
+                            { title: settings.footerColumn1Title, links: experienceLinks },
+                            { title: settings.footerColumn2Title, links: policyLinksAll },
                             { title: settings.footerColumn3Title, links: worldLinks }
                         ].map((col, i) => (
                             <div key={i} className="space-y-4">
@@ -152,6 +190,30 @@ const Footer = () => {
 
                     {/* Contact & Social */}
                     <div className="lg:col-span-3 space-y-6">
+                        {/* Newsletter */}
+                        <form onSubmit={subscribe} className="space-y-2" noValidate>
+                            <h4 className="font-display text-white font-black uppercase tracking-widest text-[10px]">New designs & offers</h4>
+                            <div className="flex">
+                                <input
+                                    type="email"
+                                    value={subEmail}
+                                    onChange={(e) => setSubEmail(e.target.value)}
+                                    placeholder="Enter email"
+                                    aria-label="Email for newsletter"
+                                    className="flex-1 min-w-0 bg-white/5 border border-white/10 px-3 py-2 text-[11px] text-white placeholder-zinc-500 focus:outline-none focus:border-primary"
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={subState.status === 'sending'}
+                                    className="px-4 bg-[#8B4356] hover:bg-[#7a394b] text-white text-[10px] font-bold uppercase tracking-widest disabled:opacity-60"
+                                >
+                                    {subState.status === 'sending' ? '…' : 'Subscribe'}
+                                </button>
+                            </div>
+                            {subState.message && (
+                                <p className={`text-[10px] ${subState.status === 'error' ? 'text-rose-400' : 'text-emerald-400'}`}>{subState.message}</p>
+                            )}
+                        </form>
                         <div className="bg-white/5 rounded-2xl p-4 border border-white/10">
                             <div className="space-y-3">
                                 <a href={`mailto:${settings.email}`} className="flex items-center gap-3 text-zinc-400 hover:text-white transition-colors group">
@@ -162,10 +224,14 @@ const Footer = () => {
                                     <Phone className="w-4 h-4 text-primary group-hover:scale-110 transition-transform" />
                                     <span className="text-[11px] font-medium">{settings.phone}</span>
                                 </a>
-                                <div className="flex items-start gap-3 text-zinc-500">
+                                <a href={whatsappLink(getWhatsAppNumber(globalSettings), 'Hello HG Enterprises, I have a query.')} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-zinc-400 hover:text-white transition-colors group">
+                                    <MessageCircle className="w-4 h-4 text-emerald-500 group-hover:scale-110 transition-transform" />
+                                    <span className="text-[11px] font-medium">WhatsApp {getWhatsAppNumber(globalSettings)}</span>
+                                </a>
+                                <a href={globalSettings?.mapLink || 'https://share.google/3wFnFu8zhv8Hutm8Q'} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 text-zinc-500 hover:text-white transition-colors">
                                     <MapPin className="w-4 h-4 text-primary shrink-0" />
-                                    <span className="text-[10px] font-serif italic leading-tight">{settings.address}</span>
-                                </div>
+                                    <span className="text-[10px] font-serif italic leading-tight">{settings.address}<span className="block not-italic font-sans text-[9px] uppercase tracking-widest text-primary mt-1">View on map</span></span>
+                                </a>
                             </div>
                             <div className="mt-4 pt-4 border-t border-white/5 flex gap-3">
                                 {(settings.socialPages || []).filter((p) => p.isActive !== false && p.url).map((p, i) => {

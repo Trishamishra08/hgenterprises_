@@ -88,6 +88,25 @@ const productSchema = new mongoose.Schema({
     faqs: [faqSchema],
     variants: [variantSchema],
     attributeOptions: [attributeOptionSchema],
+    // "Key Design Elements" bullets shown on the product page (jewellery, machinery and tools)
+    designElements: [{
+        _id: false,
+        title: { type: String, trim: true },
+        text: { type: String, trim: true },
+    }],
+    // Flexible pricing / subscription plans offered on this product (e.g. 10+1 monthly, EMI)
+    plans: [{
+        _id: false,
+        name: { type: String, trim: true },          // e.g. "Gold Mine 10+1", "12 Month EMI"
+        months: { type: Number, default: 0 },        // instalment count
+        monthlyAmount: { type: Number, default: 0 }, // 0 = calculate from price
+        benefit: { type: String, trim: true },       // e.g. "11th month free"
+        note: { type: String, trim: true },
+    }],
+    // Stores where this design can be seen in person
+    availableInStores: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Store' }],
+    // Shown in the "Try at Home" collection
+    tryAtHome: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
 }, { timestamps: true });
 

@@ -48,6 +48,17 @@ const SuggestionList = () => {
         }
     };
 
+    // Feedback moderation: publish to the public Suggestions Board / reply publicly
+    const handleModerate = async (s, patch) => {
+        try {
+            await api.patch(`/suggestions/admin/${s._id}/moderate`, patch);
+            toast.success(patch.isPublished === true ? 'Published on the Suggestions Board' : patch.isPublished === false ? 'Removed from the board' : 'Reply saved');
+            fetchSuggestions();
+        } catch {
+            toast.error('Update failed');
+        }
+    };
+
     const handleDelete = async (id) => {
         if (!window.confirm('Delete this suggestion?')) return;
         try {
@@ -99,8 +110,8 @@ const SuggestionList = () => {
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-4 border border-black/5 shadow-sm gap-4">
                 <div>
-                    <h1 className="text-2xl font-serif font-black text-black tracking-tight uppercase">User Suggestions</h1>
-                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-[0.4em] mt-2">Feedback and ideas from your customer registry</p>
+                    <h1 className="text-2xl font-serif font-black text-black tracking-tight uppercase">Suggestions Board</h1>
+                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-[0.4em] mt-2">Moderate customer suggestions — publish the best ones on the website board with your reply</p>
                 </div>
                 <div className="flex gap-2">
                     <button onClick={fetchSuggestions} className="px-4 py-2 border border-gray-200 text-[8px] font-black uppercase tracking-widest hover:bg-gray-50 transition-all">
@@ -203,6 +214,23 @@ const SuggestionList = () => {
                                     </td>
                                     <td className="px-6 py-4 text-right whitespace-nowrap">
                                         <div className="flex justify-end gap-2">
+                                            <button
+                                                onClick={() => handleModerate(s, { isPublished: !s.isPublished })}
+                                                className={`px-2 py-1 text-[8px] font-black uppercase tracking-widest rounded shadow-sm transition-all ${s.isPublished ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                                                title={s.isPublished ? 'Shown on the public Suggestions Board — click to hide' : 'Publish on the public Suggestions Board'}
+                                            >
+                                                {s.isPublished ? 'On board' : 'Publish'}
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    const reply = window.prompt('Public reply shown under this suggestion (leave empty to remove):', s.adminReply || '');
+                                                    if (reply !== null) handleModerate(s, { adminReply: reply });
+                                                }}
+                                                className="p-2 bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white transition-all rounded shadow-sm"
+                                                title={s.adminReply ? `Reply: ${s.adminReply}` : 'Add a public reply'}
+                                            >
+                                                <MessageSquare size={12} />
+                                            </button>
                                             {s.status === 'New' && (
                                                 <button
                                                     onClick={() => handleUpdateStatus(s._id, 'Read')}

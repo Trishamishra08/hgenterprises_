@@ -5,12 +5,8 @@ import {
     UserCircle, ChevronRight, Search, X, SlidersHorizontal, Check,
     Image as ImageLucide, MapPin
 } from 'lucide-react';
-import {
-    getCityFromPincode,
-    isProductAvailableInPincode,
-    getStoreAreaLabel,
-    isValidPincodeInput,
-} from '../data/storeLocatorData';
+import api from '../../../utils/api';
+import { productAvailableInStores } from '../data/storeAvailability';
 import { useLocation, useNavigate, Link, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FILTER_CATEGORIES, MACHINE_FILTERS, TOOL_FILTERS } from '../data/filterData';
@@ -79,6 +75,33 @@ const Shop = () => {
     const [storePincodeInput, setStorePincodeInput] = useState('');
     const [appliedStorePincode, setAppliedStorePincode] = useState('');
     const [pincodeError, setPincodeError] = useState('');
+    // { stores: [...], label } while "Designs in store" is active (pincode) or ?store=<id> is in the URL
+    const [storeScope, setStoreScope] = useState(null);
+    const storeParam = new URLSearchParams(location.search).get('store');
+
+    useEffect(() => {
+        let cancelled = false;
+        if (storeParam) {
+            api.get('/stores').then(({ data }) => {
+                const store = (data || []).find((s) => s._id === storeParam);
+                if (!cancelled) setStoreScope(store ? { stores: [store], label: store.name } : null);
+            }).catch(() => !cancelled && setStoreScope(null));
+        } else if (productViewMode === 'inStore' && appliedStorePincode) {
+            api.get('/stores/nearby', { params: { pincode: appliedStorePincode } }).then(({ data }) => {
+                if (cancelled) return;
+                const near = data.exact ? data.stores : [];
+                if (near.length === 0) {
+                    setStoreScope(null);
+                    setPincodeError('No HG store in this area yet. See the Store Locator for all stores.');
+                    return;
+                }
+                setStoreScope({ stores: near, label: `${near[0].city} (${appliedStorePincode})` });
+            }).catch(() => !cancelled && setStoreScope(null));
+        } else {
+            setStoreScope(null);
+        }
+        return () => { cancelled = true; };
+    }, [storeParam, productViewMode, appliedStorePincode]);
     
     // Customization Box States
     const [showCustomization, setShowCustomization] = useState(true);
@@ -460,8 +483,12 @@ const Shop = () => {
         // Price Filter
         result = result.filter(p => p.price >= priceRange.min && p.price <= priceRange.max);
 
-        if (productViewMode === 'inStore' && appliedStorePincode) {
-            result = result.filter((p) => isProductAvailableInPincode(p, appliedStorePincode));
+        // Designs in store: real stores from Admin → Stores (nearest to the pincode, or one store via ?store=)
+        if (storeScope) {
+            result = result.filter((p) => productAvailableInStores(p, storeScope.stores));
+        }
+        if (searchParams.get('tryAtHome') === 'true') {
+            result = result.filter((p) => p.tryAtHome);
         }
 
         if (sortBy === 'PRICE LOW TO HIGH') result.sort((a, b) => a.price - b.price);
@@ -471,7 +498,7 @@ const Shop = () => {
         else if (sortBy === 'DISCOUNT') result.sort((a, b) => (b.discount || 0) - (a.discount || 0));
 
         return result;
-    }, [selectedCategory, selectedSubCategory, selectedType, selectedGender, selectedMetal, selectedOffers, selectedGoldPurity, selectedStones, selectedOccasion, selectedNumOfStones, selectedDesign, selectedStoneColor, selectedZodiac, selectedStoneShape, selectedCollections, selectedTanmaniya, selectedCharacteristics, selectedMachineType, selectedCondition, selectedCountry, selectedOperation, selectedHorsepower, selectedPhase, selectedBrand, selectedToolType, selectedSubTool, selectedToolBrand, priceRange, sortBy, location.search, products, productViewMode, appliedStorePincode]);
+    }, [selectedCategory, selectedSubCategory, selectedType, selectedGender, selectedMetal, selectedOffers, selectedGoldPurity, selectedStones, selectedOccasion, selectedNumOfStones, selectedDesign, selectedStoneColor, selectedZodiac, selectedStoneShape, selectedCollections, selectedTanmaniya, selectedCharacteristics, selectedMachineType, selectedCondition, selectedCountry, selectedOperation, selectedHorsepower, selectedPhase, selectedBrand, selectedToolType, selectedSubTool, selectedToolBrand, priceRange, sortBy, location.search, products, productViewMode, appliedStorePincode, storeScope]);
 
     const pageTitle = useMemo(() => {
         return selectedSubCategory || selectedCategory || 'Categories Master';
@@ -545,15 +572,30 @@ const Shop = () => {
             });
         }
 
-        if (productViewMode === 'inStore' && appliedStorePincode) {
-            const areaLabel = getStoreAreaLabel(appliedStorePincode);
+        if (storeScope) {
             chips.push({
                 id: 'store-pincode',
-                label: areaLabel ? `In Store: ${areaLabel}` : `Pincode: ${appliedStorePincode}`,
+                label: `In Store: ${storeScope.label}`,
                 clear: () => {
                     setAppliedStorePincode('');
                     setStorePincodeInput('');
                     setPincodeError('');
+                    if (searchParams.get('store')) {
+                        const next = new URLSearchParams(location.search);
+                        next.delete('store');
+                        navigate({ search: next.toString() });
+                    }
+                },
+            });
+        }
+        if (searchParams.get('tryAtHome') === 'true') {
+            chips.push({
+                id: 'try-at-home',
+                label: 'Try at Home',
+                clear: () => {
+                    const next = new URLSearchParams(location.search);
+                    next.delete('tryAtHome');
+                    navigate({ search: next.toString() });
                 },
             });
         }
@@ -566,7 +608,7 @@ const Shop = () => {
         selectedCharacteristics, selectedMachineType, selectedCondition, selectedCountry,
         selectedOperation, selectedHorsepower, selectedPhase, selectedBrand, selectedToolType,
         selectedSubTool, selectedToolBrand, priceRange, location.search, navigate,
-        productViewMode, appliedStorePincode,
+        productViewMode, appliedStorePincode, storeScope,
     ]);
 
     const handleApplyStorePincode = () => {
@@ -575,13 +617,12 @@ const Shop = () => {
             setPincodeError('Please enter your 6-digit pincode');
             return;
         }
-        if (!isValidPincodeInput(trimmed)) {
-            setPincodeError('No HG store found in this area. Try Mumbai, Delhi, Pune, etc.');
+        if (!/^\d{6}$/.test(trimmed)) {
+            setPincodeError('Please enter a valid 6-digit pincode');
             return;
         }
         setPincodeError('');
         setAppliedStorePincode(trimmed);
-        console.log('[Shop] Designs in Store — showing designs near', getStoreAreaLabel(trimmed));
     };
 
     const handleSelectAllProducts = () => {
@@ -596,7 +637,7 @@ const Shop = () => {
         setPincodeError('');
     };
 
-    const storeAreaLabel = appliedStorePincode ? getStoreAreaLabel(appliedStorePincode) : null;
+    const storeAreaLabel = storeScope?.label || null;
 
     const enhancedCategories = useMemo(() => {
         return categories.map(cat => {
@@ -1160,8 +1201,8 @@ const Shop = () => {
                                 </div>
                                 <h3 className="text-3xl font-serif font-bold text-black mb-5">Choice Not Found</h3>
                                 <p className="text-zinc-400 font-serif italic mb-10 max-w-sm mx-auto text-base">
-                                    {productViewMode === 'inStore' && appliedStorePincode
-                                        ? `No designs are currently available in HG stores near ${getStoreAreaLabel(appliedStorePincode) || appliedStorePincode}. Try another pincode or view all designs.`
+                                    {storeScope
+                                        ? `No designs are currently listed in HG stores near ${storeScope.label}. Try another pincode or view all designs.`
                                         : "We couldn't match your discovery parameters."}
                                 </p>
                                 <button

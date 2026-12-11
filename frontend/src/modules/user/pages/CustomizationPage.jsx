@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Edit3, Gem, Layout, MessageSquare, ArrowLeft, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
+import { cleanRichHtml, hasRichContent } from '../../../utils/richText';
+import { DEFAULT_PAGE_CONTENT } from '../../../data/defaultPageContent';
+
+// Same built-in text the admin editor starts from (Admin → Policies & Pages)
+const PAGE_DEFAULT = DEFAULT_PAGE_CONTENT['customization'];
 
 const CustomizationPage = () => {
     const navigate = useNavigate();
@@ -24,14 +29,14 @@ const CustomizationPage = () => {
 
     const defaultServices = [
         {
-            title: "Bespoke Design",
+            title: PAGE_DEFAULT.sections[0].title,
             icon: <Edit3 className="w-6 h-6 text-[#D39A9F]" />,
-            content: "Collaborate with our master designers to create a piece that is uniquely yours, from initial sketch to final masterpiece."
+            content: PAGE_DEFAULT.sections[0].content
         },
         {
-            title: "Custom Engraving",
+            title: PAGE_DEFAULT.sections[1].title,
             icon: <MessageSquare className="w-6 h-6 text-[#D39A9F]" />,
-            content: "Personalize your jewelry with meaningful dates, names, or messages using our precision laser engraving service."
+            content: PAGE_DEFAULT.sections[1].content
         }
     ];
 
@@ -59,11 +64,18 @@ const CustomizationPage = () => {
                         <div className="flex justify-center p-20">
                             <RefreshCw className="w-8 h-8 animate-spin text-[#D39A9F]" />
                         </div>
-                    ) : pageContent ? (
+                    ) : pageContent && hasRichContent(pageContent.content) ? (
+                        <>
                         <div
                             className="prose prose-lg max-w-none font-serif text-gray-700 dynamic-content"
-                            dangerouslySetInnerHTML={{ __html: pageContent.content }}
+                            dangerouslySetInnerHTML={{ __html: cleanRichHtml(pageContent.content) }}
                         />
+                        {pageContent.updatedAt && (
+                            <p className="mt-10 text-[11px] uppercase tracking-widest text-gray-400">
+                                Last updated {new Date(pageContent.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                            </p>
+                        )}
+                        </>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             {defaultServices.map((service, idx) => (

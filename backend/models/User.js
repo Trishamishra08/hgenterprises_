@@ -29,7 +29,7 @@ const userSchema = new mongoose.Schema({
     notifications: [{
         title: { type: String, required: true },
         message: { type: String, required: true },
-        type: { type: String, enum: ['order', 'offer', 'account', 'video_call'], default: 'account' },
+        type: { type: String, enum: ['order', 'offer', 'account', 'video_call', 'inquiry'], default: 'account' },
         link: { type: String, default: '' },
         read: { type: Boolean, default: false },
         createdAt: { type: Date, default: Date.now }

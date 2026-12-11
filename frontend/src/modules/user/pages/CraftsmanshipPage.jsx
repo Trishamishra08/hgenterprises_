@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Hammer, Sparkles, Shield, Heart, ArrowLeft, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
+import { cleanRichHtml, hasRichContent } from '../../../utils/richText';
+import { DEFAULT_PAGE_CONTENT } from '../../../data/defaultPageContent';
+
+// Same built-in text the admin editor starts from (Admin → Policies & Pages)
+const PAGE_DEFAULT = DEFAULT_PAGE_CONTENT['our-craftsmanship'];
 
 const CraftsmanshipPage = () => {
     const navigate = useNavigate();
@@ -24,14 +29,14 @@ const CraftsmanshipPage = () => {
 
     const defaultSteps = [
         {
-            title: "Traditional Forging",
+            title: PAGE_DEFAULT.sections[0].title,
             icon: <Hammer className="w-6 h-6 text-[#4A1015]" />,
-            content: "We use ancient techniques handed down through generations, ensuring each piece is as unique as the artisan who crafted it."
+            content: PAGE_DEFAULT.sections[0].content
         },
         {
-            title: "Ethical Sourcing",
+            title: PAGE_DEFAULT.sections[1].title,
             icon: <Heart className="w-6 h-6 text-[#4A1015]" />,
-            content: "Every diamond and gemstone in our collection is conflict-free and sourced with respect for nature."
+            content: PAGE_DEFAULT.sections[1].content
         }
     ];
 
@@ -66,11 +71,18 @@ const CraftsmanshipPage = () => {
                             <div className="flex justify-center p-20">
                                 <RefreshCw className="w-8 h-8 animate-spin text-[#4A1015]" />
                             </div>
-                        ) : pageContent ? (
+                        ) : pageContent && hasRichContent(pageContent.content) ? (
+                            <>
                             <div
                                 className="prose prose-lg max-w-none font-serif text-gray-700 dynamic-content"
-                                dangerouslySetInnerHTML={{ __html: pageContent.content }}
+                                dangerouslySetInnerHTML={{ __html: cleanRichHtml(pageContent.content) }}
                             />
+                            {pageContent.updatedAt && (
+                                <p className="mt-10 text-[11px] uppercase tracking-widest text-gray-400">
+                                    Last updated {new Date(pageContent.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                                </p>
+                            )}
+                            </>
                         ) : (
                             <div className="space-y-6 md:space-y-10">
                                 {defaultSteps.map((step, i) => (

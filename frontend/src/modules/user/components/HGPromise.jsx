@@ -15,6 +15,7 @@ import {
     Mail,
 } from 'lucide-react';
 import { useShop } from '../../../context/ShopContext';
+import { getWhatsAppNumber, whatsappLink, telLink } from '../../../utils/contact';
 
 const PROMISE_ITEMS = [
     { icon: Store, label: 'Pan India Presence', sub: '50+ Cities Nationwide' },
@@ -31,10 +32,9 @@ const PROMISE_ITEMS = [
 const HGPromise = () => {
     const { settings } = useShop();
 
-    const phone = settings?.phone || '+91 90760 62592';
+    const phone = getWhatsAppNumber(settings);
     const generalEmail = settings?.email || 'concierge@hgjewels.com';
-    const cleanedPhone = phone.replace(/\D/g, '');
-    const waUrl = `https://wa.me/${cleanedPhone}?text=${encodeURIComponent('Hello HG Enterprises, I need assistance.')}`;
+    const waUrl = whatsappLink(phone, 'Hello HG Enterprises, I need assistance.');
 
     const enquiryLinks = [
         { label: 'General', value: generalEmail, href: `mailto:${generalEmail}` },
@@ -44,7 +44,7 @@ const HGPromise = () => {
     ];
 
     const actionIcons = [
-        { icon: Phone, label: 'Call Us', href: `tel:${cleanedPhone}` },
+        { icon: Phone, label: 'Call Us', href: telLink(settings?.phone || phone) },
         { icon: MessageCircle, label: 'Chat', href: '/help' },
         { icon: null, label: 'Whatsapp', href: waUrl, isWhatsApp: true },
         { icon: Mail, label: 'Email', href: `mailto:${generalEmail}` },

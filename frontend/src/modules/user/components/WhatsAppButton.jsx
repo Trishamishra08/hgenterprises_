@@ -1,19 +1,16 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useShop } from '../../../context/ShopContext';
+import { getWhatsAppNumber, whatsappLink } from '../../../utils/contact';
 
 const WhatsAppButton = () => {
     const { settings } = useShop();
 
-    // Fallback phone number if none is loaded from settings
-    const rawPhone = settings?.phone || '+91 90760 62592';
-    
-    // Clean phone number to get only digits (with country code)
-    const cleanedPhone = rawPhone.replace(/\D/g, '');
-    
-    // Default message when user opens WhatsApp
-    const message = encodeURIComponent("Hello! I'm visiting Harshad Gauri Enterprises website and have a query about your exquisite jewellery collection.");
-    const whatsappUrl = `https://wa.me/${cleanedPhone}?text=${message}`;
+    // Business WhatsApp number (Admin → Platform Settings)
+    const whatsappUrl = whatsappLink(
+        getWhatsAppNumber(settings),
+        "Hello! I'm visiting the Harshad Gauri Enterprises website and have a query.",
+    );
 
     return (
         <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-[9999] flex items-center justify-center">

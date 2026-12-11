@@ -39,6 +39,13 @@ const settingsSchema = new mongoose.Schema({
     // Contact Info
     address: { type: String, default: '45/2, Golden Plaza, Business District, Jaipur' },
     phone: { type: String, default: '+91 91234 56789' },
+    whatsappNumber: { type: String, default: '+91 87790 07979' },
+    // Review / NFC page shown as a QR code with a share button
+    reviewLink: { type: String, default: 'https://nfcplus.reviewpads.com/www.hgenterprises.in' },
+    // Google Maps share link for the head office ("Address map")
+    mapLink: { type: String, default: 'https://share.google/3wFnFu8zhv8Hutm8Q' },
+    // Auto reply sent when a customer submits an inquiry
+    inquiryAutoReply: { type: String, default: 'Thank you for contacting HG Enterprises. We have received your inquiry and our team will get back to you within 24 hours.' },
     email: { type: String, default: 'hgenterprises@gmail.com' },
     website: { type: String, default: 'www.hgenterprises.com' },
 

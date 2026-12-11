@@ -27,12 +27,19 @@ import {
     diamondSummaryRows,
     priceBreakupRows,
 } from '../../../utils/jewelleryDetails';
+import { getWhatsAppNumber, whatsappLink } from '../../../utils/contact';
+import ProductStory from '../components/product/ProductStory';
+import ProductPlans from '../components/product/ProductPlans';
+import StoresNearYou from '../components/product/StoresNearYou';
+import { PromiseBox, CertifiedBy } from '../components/product/DepartmentTrust';
+import InquiryModal from '../components/InquiryForm';
+import { hasRichContent } from '../../../utils/richText';
 
 const ProductDetails = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { user } = useAuth();
-    const { products, addToCart, wishlist, addToWishlist, removeFromWishlist, showNotification, coupons, addToRecentlyViewed } = useShop();
+    const { products, addToCart, wishlist, addToWishlist, removeFromWishlist, showNotification, coupons, addToRecentlyViewed, settings } = useShop();
     const product = products.find(p => p.id === id || p._id === id);
     const [appliedCoupon, setAppliedCoupon] = useState(null);
 
@@ -94,8 +101,18 @@ const ProductDetails = () => {
             setPincodeStatus('✕ Please enter a valid 6-digit pincode.');
             return;
         }
-        setPincodeStatus('✓ Delivery by Sunday, May 17. Cash on Delivery is available!');
+        const eta = new Date();
+        eta.setDate(eta.getDate() + 5);
+        const etaLabel = eta.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+        setPincodeStatus(`✓ Estimated delivery by ${etaLabel}. Nearby stores are listed below.`);
+        setCheckedPincode(pincodeVal);
     };
+
+    // Inquiry modal: { title, subtitle, type, message, showCustomisation }
+    const [inquiryModal, setInquiryModal] = useState(null);
+    const [checkedPincode, setCheckedPincode] = useState('');
+    const whatsappNumber = getWhatsAppNumber(settings);
+    const openInquiry = (opts) => setInquiryModal(opts);
 
     const handleVideoCallSubmit = (e) => {
         e.preventDefault();
@@ -936,6 +953,40 @@ const ProductDetails = () => {
 
     const finalPrice = getDiscountedPrice();
 
+    // "Similar products" = the same kind of product in different models:
+    // same sub-category first, then same category, always within the same department.
+    const similarProducts = (() => {
+        if (!product) return [];
+        const key = (v) => String(v?.name || v || '').trim().toLowerCase();
+        const selfId = String(product._id || product.id);
+        const mySub = key(productSubCategory);
+        const myCat = key(product.category);
+        const myPrice = Number(product.price) || 0;
+        return products
+            .filter((p) => String(p._id || p.id) !== selfId && p.isActive !== false)
+            .map((p) => {
+                const dept = p.department ? resolveDepartmentFromCategory(p.department, null) : getProductDepartment(key(p.category));
+                if (dept !== productDepartment) return null;
+                const sub = key(p.subcategory || p.subCategory || p.type);
+                const cat = key(p.category);
+                let score = 0;
+                if (mySub && sub === mySub) score += 10;
+                if (myCat && cat === myCat) score += 5;
+                if (score === 0) score = 1; // same department only
+                // Prefer models in a similar price band
+                const price = Number(p.price) || 0;
+                if (myPrice && price) score += Math.max(0, 2 - Math.abs(price - myPrice) / myPrice);
+                return { p, score };
+            })
+            .filter(Boolean)
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 10)
+            .map(({ p }) => p);
+    })();
+
+    const hasProductStory = hasRichContent(product?.description)
+        || (product?.designElements || []).some((e) => e?.title || e?.text);
+
     const renderProductDetailsAccordion = () => {
         const jewellery = isJewelleryProduct ? normalizeJewelleryDetails(product) : null;
         const useStructured = isJewelleryProduct && hasJewelleryDetailsContent(jewellery);
@@ -1561,6 +1612,19 @@ const ProductDetails = () => {
                                                         </div>
                                                     </div>
                                                 </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openInquiry({
+                                                        title: 'Customise this design',
+                                                        type: 'Customised Design',
+                                                        showCustomisation: true,
+                                                        subtitle: 'Our design team will call you to confirm details and price.',
+                                                        message: `Customisation request: ${selectedMetalColour || ''} ${customPurity} gold, ${customDiamond} diamonds.`.replace(/\s+/g, ' ').trim(),
+                                                    })}
+                                                    className="mt-2 mb-1 text-[11px] font-bold text-[#2C6E9E] hover:underline"
+                                                >
+                                                    Request this customisation →
+                                                </button>
                                             </motion.div>
                                         )}
                                     </AnimatePresence>
@@ -1733,7 +1797,7 @@ const ProductDetails = () => {
                                     <p className="text-[10.5px] md:text-[11px] font-assistant text-zinc-500 font-medium flex items-center justify-center gap-1.5 flex-wrap">
                                         Any Questions? Please feel free to reach out to us at:
                                         <a
-                                            href="https://wa.me/919076062592"
+                                            href={whatsappLink(whatsappNumber, `Hi, I have a question about "${product.name}"`)}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="text-[#8B4356] hover:text-[#5C3F30] font-bold inline-flex items-center gap-1 hover:underline transition-all"
@@ -1741,10 +1805,17 @@ const ProductDetails = () => {
                                             <svg className="w-3.5 h-3.5 fill-emerald-500 text-emerald-500 shrink-0" viewBox="0 0 24 24">
                                                 <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.47l-6.256 1.638zm6.54-3.32a9.774 9.774 0 0 0 5.41 1.605c5.493 0 9.961-4.42 9.965-9.864.002-2.637-1.019-5.117-2.877-6.98-1.858-1.863-4.327-2.887-6.963-2.888-5.49 0-9.957 4.422-9.961 9.869-.001 1.993.521 3.94 1.512 5.66l-.991 3.616 3.705-.968zm10.745-6.398c-.297-.148-1.758-.867-2.03-.967-.273-.099-.471-.148-.669.149-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.501-.669-.51l-.57-.011c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
                                             </svg>
-                                            90760 62592
+                                            {whatsappNumber.replace(/^\+91\s*/, '')}
                                         </a>
                                     </p>
                                 </div>
+
+                                <ProductPlans
+                                    plans={product.plans}
+                                    price={currentPrice}
+                                    onChoose={(plan) => openInquiry({ title: `Enquire: ${plan.name}`, type: 'Product', message: `I am interested in the "${plan.name}" plan for ${product.name}.` })}
+                                />
+                                <StoresNearYou productId={product._id || product.id} productName={product.name} initialPincode={checkedPincode} />
 
                             </div>
                         ) : (
@@ -1773,8 +1844,40 @@ const ProductDetails = () => {
                                         </button>
                                     </div>
 
+                                    {/* Enquiry & customised design requests (machines / tools) */}
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <button
+                                            onClick={() => openInquiry({ title: 'Enquire about this product', type: 'Product', subtitle: 'Price, availability, delivery or bulk orders — we reply within 24 hours.' })}
+                                            className="border border-[#8B4356] text-[#8B4356] bg-white hover:bg-[#8B4356]/5 h-9 rounded-none font-black uppercase tracking-[.2em] text-[9px] transition-all active:scale-95"
+                                        >
+                                            Enquire Now
+                                        </button>
+                                        <button
+                                            onClick={() => openInquiry({ title: 'Customise this design', type: 'Customised Design', showCustomisation: true, subtitle: 'Tell us the size, capacity or finish you need.' })}
+                                            className="border border-zinc-300 text-zinc-700 bg-white hover:bg-zinc-50 h-9 rounded-none font-black uppercase tracking-[.2em] text-[9px] transition-all active:scale-95"
+                                        >
+                                            Customise Design
+                                        </button>
+                                    </div>
+                                    <a
+                                        href={whatsappLink(whatsappNumber, `Hi, I have a question about "${product.name}"`)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="block text-center text-[10.5px] font-semibold text-emerald-600 hover:underline"
+                                    >
+                                        Chat on WhatsApp: {whatsappNumber}
+                                    </a>
                                 </div>
-                                
+
+                                <div className="mt-3 space-y-3">
+                                    <ProductPlans
+                                        plans={product.plans}
+                                        price={currentPrice}
+                                        onChoose={(plan) => openInquiry({ title: `Enquire: ${plan.name}`, type: 'Product', message: `I am interested in the "${plan.name}" plan for ${product.name}.` })}
+                                    />
+                                    <StoresNearYou productId={product._id || product.id} productName={product.name} />
+                                </div>
+
                                 {/* Technical Specifications Accordion explicitly in right column for non-jewellery */}
                                 <div className="mt-6 pt-6 border-t border-[#F5E6E8]/60">
                                     {renderProductDetailsAccordion()}
@@ -1788,10 +1891,11 @@ const ProductDetails = () => {
                 <div className="mt-8 border-t border-[#F5E6E8]/60 pt-8 px-4 lg:px-0">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
                         
-                        {/* Left Column: Product Details Accordions (lg:col-span-6) - Only for Jewellery */}
-                        {isJewelleryProduct && (
+                        {/* Left Column: Product Details (jewellery) + description & Key Design Elements (all products) */}
+                        {(isJewelleryProduct || hasProductStory) && (
                             <div className="lg:col-span-6 space-y-4">
-                                {renderProductDetailsAccordion()}
+                                {isJewelleryProduct && renderProductDetailsAccordion()}
+                                <ProductStory product={product} />
                             </div>
                         )}
 
@@ -2010,46 +2114,16 @@ const ProductDetails = () => {
 
                             {/* Brand Promises & Certificate Section */}
                             <div className="space-y-4 mt-8 pt-8 border-t border-zinc-200/50">
-                                {/* Box 1: Brand Promises */}
-                                <div className="bg-white border border-zinc-200 p-4.5 md:p-5 shadow-sm">
-                                    <h4 className="text-[12px] font-bold uppercase tracking-wider text-[#333333] mb-4 text-center sm:text-left">
-                                        The Harshad Gauri Promise
-                                    </h4>
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-4 gap-x-3">
-                                        <div className="flex items-center gap-2">
-                                            <RotateCcw className="w-4 h-4 text-[#8B4356] shrink-0" strokeWidth={2.2} />
-                                            <span className="text-[10px] font-bold text-[#8B4356] uppercase tracking-wider leading-tight">30 Day Returnable</span>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <RefreshCw className="w-4 h-4 text-[#8B4356] shrink-0" strokeWidth={2.2} />
-                                            <span className="text-[10px] font-bold text-[#8B4356] uppercase tracking-wider leading-tight">Lifetime Exchange & Buy-Back</span>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <Award className="w-4 h-4 text-[#8B4356] shrink-0" strokeWidth={2.2} />
-                                            <span className="text-[10px] font-bold text-[#8B4356] uppercase tracking-wider leading-tight">Certified Jewellery</span>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <ShieldCheck className="w-4 h-4 text-[#8B4356] shrink-0" strokeWidth={2.2} />
-                                            <span className="text-[10px] font-bold text-[#8B4356] uppercase tracking-wider leading-tight">100% Refund</span>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <Truck className="w-4 h-4 text-[#8B4356] shrink-0" strokeWidth={2.2} />
-                                            <span className="text-[10px] font-bold text-[#8B4356] uppercase tracking-wider leading-tight">Free Shipping</span>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <Heart className="w-4 h-4 text-[#8B4356] shrink-0" strokeWidth={2.2} />
-                                            <span className="text-[10px] font-bold text-[#8B4356] uppercase tracking-wider leading-tight">Free Returns</span>
-                                        </div>
+                                <PromiseBox department={productDepartment} />
+                                <CertifiedBy department={productDepartment} />
+                                {isJewelleryProduct && (
+                                    <div className="bg-[#788896] text-white p-6 text-center shadow-sm">
+                                        <h4 className="font-serif text-base tracking-wider mb-2">CERTIFICATE OF AUTHENTICITY</h4>
+                                        <p className="text-[11px] leading-relaxed font-assistant opacity-90 max-w-sm mx-auto">
+                                            Every piece of jewellery that we make is certified for authenticity by third-party international laboratories like SGL, IGI, BIS, GIA, and GSI.
+                                        </p>
                                     </div>
-                                </div>
-
-                                {/* Box 2: Certificate of Authenticity */}
-                                <div className="bg-[#788896] text-white p-6 text-center shadow-sm">
-                                    <h4 className="font-serif text-base tracking-wider mb-2">CERTIFICATE OF AUTHENTICITY</h4>
-                                    <p className="text-[11px] leading-relaxed font-assistant opacity-90 max-w-sm mx-auto">
-                                        Every piece of jewellery that we make is certified for authenticity by third-party international laboratories like SGL, IGI, BIS, GIA, and GSI.
-                                    </p>
-                                </div>
+                                )}
                             </div>
                         </div>
 
@@ -2064,17 +2138,19 @@ const ProductDetails = () => {
                         />
                     </div>
 
-                    {/* Related Products Section - Compact Gallery */}
+                    {/* Similar designs: same type first (different models), then same category, then same department */}
+                    {similarProducts.length > 0 && (
                     <div className="mt-8 px-4 lg:px-0 mb-8">
-                        <h3 className="text-[10px] font-black uppercase tracking-[.6em] text-zinc-300 mb-5 flex items-center gap-3 px-1">Curated Seek <div className="h-[1px] flex-grow bg-zinc-100/20"></div></h3>
+                        <h3 className="text-[11px] font-black uppercase tracking-[.4em] text-zinc-500 mb-5 flex items-center gap-3 px-1">Similar Designs <div className="h-[1px] flex-grow bg-zinc-200"></div></h3>
                         <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide px-1">
-                            {products.filter(p => p.id !== product.id).slice(0, 6).map(rel => (
-                                <div key={rel.id} className="shrink-0 w-[160px] md:w-[240px]">
+                            {similarProducts.map(rel => (
+                                <div key={rel.id || rel._id} className="shrink-0 w-[160px] md:w-[240px]">
                                     <ProductCard product={rel} />
                                 </div>
                             ))}
                         </div>
                     </div>
+                    )}
 
             </main>
 
@@ -2255,6 +2331,18 @@ const ProductDetails = () => {
                     </>
                 )}
             </AnimatePresence>
+
+            <InquiryModal
+                open={Boolean(inquiryModal)}
+                onClose={() => setInquiryModal(null)}
+                title={inquiryModal?.title}
+                subtitle={inquiryModal?.subtitle}
+                type={inquiryModal?.type || 'Product'}
+                defaultMessage={inquiryModal?.message || ''}
+                showCustomisation={Boolean(inquiryModal?.showCustomisation)}
+                source="product-page"
+                product={{ id: product._id || product.id, name: product.name, department: productDepartment }}
+            />
 
             {/* Size Guide Modal */}
             <AnimatePresence>
