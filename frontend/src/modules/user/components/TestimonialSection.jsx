@@ -5,6 +5,7 @@ import api from '../../../utils/api';
 import { TESTIMONIALS } from '../data/testimonialData';
 
 const ROTATIONS = [-4, 3, -2.5, 4, -3, 2, -1.5, 3.5];
+const DEPT_LABEL = { jewellery: 'Jewellery', machines: 'Machines', tools: 'Tools' };
 
 const BinderClip = () => (
     <div className="testimonial-clip" aria-hidden="true">
@@ -41,8 +42,9 @@ const PolaroidCard = ({ item }) => {
                     <p className="testimonial-polaroid-text">{item.text}</p>
                     {item.productName && (
                         <p className="testimonial-polaroid-product">
-                            <span className="testimonial-polaroid-product-label">Purchased</span>
+                            <span className="testimonial-polaroid-product-label">Purchased{item.department ? ` · ${DEPT_LABEL[item.department] || item.department}` : ''}</span>
                             <span className="testimonial-polaroid-product-name">{item.productName}</span>
+                            {item.productId && <span className="block mt-1 text-[10px] font-bold uppercase tracking-widest text-[#8B4356]">View product →</span>}
                         </p>
                     )}
                 </div>
@@ -79,12 +81,14 @@ const mapReviewToCard = (review, index) => {
         text: review.comment,
         productId: productId ? String(productId) : null,
         productName: product.name || null,
+        department: product.department || null,
         rotate: ROTATIONS[index % ROTATIONS.length],
     };
 };
 
 const TestimonialSection = () => {
     const [cards, setCards] = useState(TESTIMONIALS);
+    const [dept, setDept] = useState('all');
 
     useEffect(() => {
         let cancelled = false;
@@ -105,8 +109,11 @@ const TestimonialSection = () => {
         return () => { cancelled = true; };
     }, []);
 
-    const loopItems = cards.length > 0
-        ? (cards.length < 4 ? [...cards, ...cards, ...cards] : [...cards, ...cards])
+    // Feedback from every department; tabs appear once reviews exist for more than one
+    const departments = ['jewellery', 'machines', 'tools'].filter((d) => cards.some((c) => c.department === d));
+    const shown = dept === 'all' ? cards : cards.filter((c) => c.department === dept);
+    const loopItems = shown.length > 0
+        ? (shown.length < 4 ? [...shown, ...shown, ...shown] : [...shown, ...shown])
         : TESTIMONIALS;
 
     return (
@@ -121,6 +128,21 @@ const TestimonialSection = () => {
                 >
                     <h2 className="testimonial-title">Customer Testimonials</h2>
                     <p className="testimonial-hashtag">#HGAndMe</p>
+                    {departments.length > 1 && (
+                        <div className="flex flex-wrap justify-center gap-2 mt-4" role="tablist" aria-label="Feedback by department">
+                            {['all', ...departments].map((d) => (
+                                <button
+                                    key={d}
+                                    role="tab"
+                                    aria-selected={dept === d}
+                                    onClick={() => setDept(d)}
+                                    className={`px-4 py-1.5 text-[10.5px] font-bold uppercase tracking-widest border transition-colors ${dept === d ? 'bg-[#8B4356] text-white border-[#8B4356]' : 'bg-white text-zinc-600 border-zinc-200 hover:border-[#8B4356]'}`}
+                                >
+                                    {d === 'all' ? 'All' : DEPT_LABEL[d]}
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </motion.header>
 
                 <div className="testimonial-clothesline-stage">

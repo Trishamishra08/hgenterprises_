@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Shield, Eye, Lock, RefreshCw, UserCheck, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
+import { cleanRichHtml, hasRichContent } from '../../../utils/richText';
+import { DEFAULT_PAGE_CONTENT } from '../../../data/defaultPageContent';
+
+// Same built-in text the admin editor starts from (Admin → Policies & Pages)
+const PAGE_DEFAULT = DEFAULT_PAGE_CONTENT['privacy-policy'];
 
 const PrivacyPolicy = () => {
     const navigate = useNavigate();
@@ -24,14 +29,14 @@ const PrivacyPolicy = () => {
 
     const defaultPolicies = [
         {
-            title: "Data We Collect",
+            title: PAGE_DEFAULT.sections[0].title,
             icon: <Eye className="w-6 h-6" />,
-            content: "We collect personal information such as name, email, phone number, and shipping address to process your orders and provide a personalized luxury experience."
+            content: PAGE_DEFAULT.sections[0].content
         },
         {
-            title: "Secure Payments",
+            title: PAGE_DEFAULT.sections[1].title,
             icon: <Lock className="w-6 h-6" />,
-            content: "Your payment details are encrypted and processed by Razorpay. HG Enterprises does not store your credit card or bank credentials on our servers."
+            content: PAGE_DEFAULT.sections[1].content
         }
     ];
 
@@ -50,7 +55,9 @@ const PrivacyPolicy = () => {
                 <div className="text-center mb-10 md:mb-16">
                     <span className="text-[#D39A9F] text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] mb-3 block">Your Privacy Matters</span>
                     <h1 className="text-3xl md:text-5xl font-serif text-black mb-4 tracking-tight font-normal uppercase">
-                        <span className="italic text-[#D39A9F] normal-case">{pageContent?.title || 'Privacy'}</span> Policy
+                        {pageContent?.title && !/^privacy\s+policy$/i.test(pageContent.title.trim())
+                            ? <span className="italic text-[#D39A9F] normal-case">{pageContent.title}</span>
+                            : <><span className="italic text-[#D39A9F] normal-case">Privacy</span> Policy</>}
                     </h1>
                     <div className="w-16 md:w-20 h-[1px] bg-[#EBCDD0] mx-auto mb-4"></div>
                 </div>
@@ -60,11 +67,18 @@ const PrivacyPolicy = () => {
                         <div className="flex justify-center p-20">
                             <RefreshCw className="w-8 h-8 animate-spin text-[#D39A9F]" />
                         </div>
-                    ) : pageContent ? (
+                    ) : pageContent && hasRichContent(pageContent.content) ? (
+                        <>
                         <div
                             className="prose prose-lg max-w-none font-serif text-gray-700 dynamic-content"
-                            dangerouslySetInnerHTML={{ __html: pageContent.content }}
+                            dangerouslySetInnerHTML={{ __html: cleanRichHtml(pageContent.content) }}
                         />
+                        {pageContent.updatedAt && (
+                            <p className="mt-10 text-[11px] uppercase tracking-widest text-gray-400">
+                                Last updated {new Date(pageContent.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                            </p>
+                        )}
+                        </>
                     ) : (
                         <div className="space-y-12">
                             <div className="flex items-center gap-4 p-6 bg-gray-50 rounded-2xl border border-[#F3F4F6]">

@@ -8,9 +8,12 @@ import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import api from '../../../utils/api';
 import toast from 'react-hot-toast';
+import { useShop } from '../../../context/ShopContext';
 import { MACHINE_FILTERS, TOOL_FILTERS } from '../../user/data/filterData';
 import { emptyJewellery, parseTags } from '../../../utils/jewelleryDetails';
 import ProductAttributesEditor from '../components/editors/ProductAttributesEditor';
+import ProductExtrasEditor, { cleanProductExtras } from '../components/editors/ProductExtrasEditor';
+import { buildQuillModules, quillFormats } from '../../../utils/quillConfig';
 
 const emptyDiamondRow = () => ({ count: '', shape: '', size: '', settingType: '' });
 
@@ -25,27 +28,13 @@ const defaultJewelleryDetails = () => {
     };
 };
 
-const quillModules = {
-    toolbar: [
-        [{ 'header': [1, 2, 3, false] }],
-        ['bold', 'italic', 'underline', 'strike'],
-        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-        ['link', 'image'],
-        ['clean']
-    ],
-};
-
-const quillFormats = [
-    'header',
-    'bold', 'italic', 'underline', 'strike',
-    'list',
-    'link', 'image'
-];
+const quillModules = buildQuillModules({ blockquote: false });
 
 const ItemEditor = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
+    const { refreshAdminData } = useShop();
 
     // Dynamic Categories from Database
     const [dbCategories, setDbCategories] = useState([]);
@@ -74,7 +63,6 @@ const ItemEditor = () => {
         cardLabel: '',
         cardBadge: '',
         material: '925 Silver',
-        specifications: '',
         supplierInfo: '',
         originalPrice: '',
         sellingPrice: '',
@@ -111,6 +99,11 @@ const ItemEditor = () => {
         hoverImage: '',
         jewelleryDetails: defaultJewelleryDetails(),
         attributeOptions: [],
+        specifications: [],
+        designElements: [],
+        plans: [],
+        availableInStores: [],
+        tryAtHome: false,
         tagsInput: '',
         tags: {
             isNewArrival: false,
@@ -189,6 +182,11 @@ const ItemEditor = () => {
                     }],
                     jewelleryDetails: normalizedJd,
                     attributeOptions: Array.isArray(data.attributeOptions) ? data.attributeOptions : [],
+                    specifications: Array.isArray(data.specifications) ? data.specifications.map(({ label, value }) => ({ label, value })) : [],
+                    designElements: Array.isArray(data.designElements) ? data.designElements : [],
+                    plans: Array.isArray(data.plans) ? data.plans : [],
+                    availableInStores: (data.availableInStores || []).map((st) => String(st?._id || st)),
+                    tryAtHome: Boolean(data.tryAtHome),
                     tagsInput: (normalizedJd.tags || []).join(', '),
                 };
 
@@ -335,7 +333,7 @@ const ItemEditor = () => {
                 delete data.stock;
                 delete data.categories;
                 delete data.tagsInput;
-                if (typeof data.specifications === 'string') data.specifications = [];
+                Object.assign(data, cleanProductExtras(formData));
             } else if (isCategory || isSubcategory) {
                 // Categories and Subcategories use a single 'image' string field
                 data.image = formData.images[0] || '';
@@ -351,6 +349,10 @@ const ItemEditor = () => {
             } else {
                 await api.post(endpoint, data);
                 toast.success(`${resourceType} created successfully`);
+            }
+            // Reload the admin product list so the saved product shows up right away
+            if (isProduct && typeof refreshAdminData === 'function') {
+                await refreshAdminData();
             }
             navigate(backPath);
         } catch (error) {
@@ -458,6 +460,14 @@ const ItemEditor = () => {
 
     const jd = formData.jewelleryDetails || defaultJewelleryDetails();
     const isJewelleryDept = formData.department === 'jewellery';
+
+    // Products store the category NAME (e.g. "RINGS", "Hand Tools"). Match by name or id, ignoring case,
+    // so older products and the dropdown always line up.
+    const findCategory = (value) => {
+        const v = String(value || '').toLowerCase();
+        if (!v) return undefined;
+        return dbCategories.find(c => String(c.name || '').toLowerCase() === v || String(c.id || '').toLowerCase() === v);
+    };
 
     return (
         <div className="animate-in fade-in slide-in-from-bottom-2 duration-500 pb-20">
@@ -595,13 +605,13 @@ const ItemEditor = () => {
                                     <div className="grid grid-cols-2 gap-4">
                                         <Select
                                             label="Main Category"
-                                            value={formData.categories?.[0]?.category || ''}
+                                            value={findCategory(formData.categories?.[0]?.category)?.name || ''}
                                             onChange={(e) => handleCategoryChange(formData.categories?.[0]?.id, 'category', e.target.value)}
                                             options={[
                                                 { label: 'Select Category', value: '' },
                                                 ...dbCategories.map(cat => ({
                                                     label: cat.name.toUpperCase(),
-                                                    value: cat.id
+                                                    value: cat.name
                                                 }))
                                             ]}
                                             disabled={isViewMode || loadingCats}
@@ -612,7 +622,7 @@ const ItemEditor = () => {
                                             onChange={(e) => handleCategoryChange(formData.categories?.[0]?.id, 'subcategory', e.target.value)}
                                             options={[
                                                 { label: 'Select Sub-Category', value: '' },
-                                                ...(dbCategories.find(c => c.id === formData.categories?.[0]?.category)?.subcategories || []).map(sub => ({
+                                                ...(findCategory(formData.categories?.[0]?.category)?.subcategories || []).map(sub => ({
                                                     label: sub.name,
                                                     value: sub.name
                                                 }))
@@ -991,6 +1001,12 @@ const ItemEditor = () => {
                                     department={formData.department}
                                     disabled={isViewMode}
                                 />
+                            </FormSection>
+                        )}
+
+                        {isProduct && (
+                            <FormSection title="Specifications, Design Elements, Plans & Stores">
+                                <ProductExtrasEditor formData={formData} setFormData={setFormData} disabled={isViewMode} />
                             </FormSection>
                         )}
 

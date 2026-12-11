@@ -47,4 +47,27 @@ const uploadToCloudinary = (fileBuffer, folder = 'HGEnterprises/products') => {
     });
 };
 
-module.exports = { cloudinary, upload, uploadToCloudinary };
+// Documents (catalogue PDFs, certificates) and plain gallery photos
+const DOC_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+const uploadDocument = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 25 * 1024 * 1024 }, // 25MB: catalogue books can be large
+    fileFilter: (req, file, cb) => {
+        if (DOC_TYPES.includes(file.mimetype)) return cb(null, true);
+        cb(new Error('Only PDF, JPG, PNG or WEBP files are allowed'));
+    },
+});
+
+/**
+ * Uploads a PDF or image without watermark/background processing.
+ * PDFs go up as "raw" files so they download as-is on every Cloudinary plan.
+ */
+const uploadFileToCloudinary = (fileBuffer, { folder = 'HGEnterprises/documents', isPdf = false, originalName = '' } = {}) => new Promise((resolve, reject) => {
+    const baseName = originalName.replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_').slice(0, 60) || 'file';
+    const options = isPdf
+        ? { folder, resource_type: 'raw', public_id: `${baseName}_${Date.now()}.pdf` }
+        : { folder, resource_type: 'image', transformation: [{ quality: 'auto:good', fetch_format: 'auto' }] };
+    cloudinary.uploader.upload_stream(options, (error, result) => (error ? reject(error) : resolve(result))).end(fileBuffer);
+});
+
+module.exports = { cloudinary, upload, uploadToCloudinary, uploadDocument, uploadFileToCloudinary };

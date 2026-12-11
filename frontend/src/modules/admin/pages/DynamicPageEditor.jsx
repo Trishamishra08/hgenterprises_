@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
-import { Save, ArrowLeft, Layout, Type, Image as ImageIcon } from 'lucide-react';
+import { buildQuillModules, quillFormats } from '../../../utils/quillConfig';
+import { Save, ArrowLeft, Layout, Type, Image as ImageIcon, ExternalLink, RotateCcw, Loader2 } from 'lucide-react';
 import PageHeader from '../components/common/PageHeader';
+import { DEFAULT_PAGE_CONTENT, defaultPageHtml } from '../../../data/defaultPageContent';
+import { hasRichContent } from '../../../utils/richText';
 
 import api from '../../../utils/api';
 import toast from 'react-hot-toast';
@@ -15,73 +18,110 @@ const PAGE_CONFIG = {
     'return-refund-policy': { title: 'Return & Refund Policy', subtitle: 'Edit return and refund processing details' },
     'shipping-policy': { title: 'Shipping Policy', subtitle: 'Manage shipping zones and delivery times' },
     'cancellation-policy': { title: 'Cancellation Policy', subtitle: 'Update order cancellation rules' },
-    'jewelry-care': { title: 'Jewelry Care Instructions', subtitle: 'Guide customers on how to care for their jewelry' },
     'warranty-info': { title: 'Warranty Information', subtitle: 'Details about product warranty and coverage' },
+    'jewelry-care': { title: 'Jewellery Care Guide', subtitle: 'Guide customers on how to care for their jewellery' },
     'our-craftsmanship': { title: 'Our Craftsmanship', subtitle: 'Share the story of your artisans' },
-    'customization': { title: 'Customization Services', subtitle: 'Details about custom jewelry options' },
+    'customization': { title: 'Customization Services', subtitle: 'Details about custom jewellery options' },
     'about-us': { title: 'About Us', subtitle: 'Company history and mission' },
+};
+
+const formatDateTime = (value) => {
+    if (!value) return '';
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 const DynamicPageEditor = () => {
     const { pageId } = useParams();
     const navigate = useNavigate();
     const config = PAGE_CONFIG[pageId];
+    const builtIn = DEFAULT_PAGE_CONTENT[pageId];
 
     const [content, setContent] = useState('');
     const [title, setTitle] = useState(config?.title || '');
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    // null = website is showing the built-in text; otherwise the saved version
+    const [saved, setSaved] = useState(null);
+
+    const loadBuiltIn = () => {
+        setTitle(builtIn?.title || config?.title || '');
+        setContent(defaultPageHtml(pageId));
+    };
 
     // Fetch data from backend
     useEffect(() => {
+        let cancelled = false;
         const fetchPage = async () => {
             if (!config) return;
+            setLoading(true);
             try {
-                setLoading(true);
                 const res = await api.get(`/pages/${pageId}`);
+                if (cancelled) return;
+                setSaved(res.data);
                 setTitle(res.data.title);
                 setContent(res.data.content);
             } catch (error) {
-                console.error('Error fetching page:', error);
-                // If not found, use default title from config
-                setTitle(config.title);
-                setContent('<p>Write something beautiful...</p>');
+                if (cancelled) return;
+                if (error?.response?.status !== 404) {
+                    console.error('Error fetching page:', error);
+                    toast.error('Could not load the saved page. Showing the default text.');
+                }
+                // Not saved yet: start from exactly what customers currently see
+                setSaved(null);
+                setTitle(DEFAULT_PAGE_CONTENT[pageId]?.title || config.title);
+                setContent(defaultPageHtml(pageId));
             } finally {
-                setLoading(false);
+                if (!cancelled) setLoading(false);
             }
         };
 
         fetchPage();
+        return () => { cancelled = true; };
     }, [pageId, config]);
 
     const handleSave = async () => {
+        if (!title.trim()) return toast.error('Please enter a page title.');
+        if (!hasRichContent(content)) return toast.error('Page content cannot be empty.');
         try {
+            setSaving(true);
             toast.loading('Saving changes...', { id: 'save-page' });
-            await api.put(`/pages/${pageId}`, { title, content });
-            toast.success('Page content updated successfully!', { id: 'save-page' });
+            const res = await api.put(`/pages/${pageId}`, { title: title.trim(), content });
+            setSaved(res.data);
+            toast.success('Saved. The website now shows this version.', { id: 'save-page' });
         } catch (error) {
             console.error('Error saving page:', error);
-            toast.error('Failed to save page content.', { id: 'save-page' });
+            toast.error(error?.response?.data?.message || 'Failed to save page content.', { id: 'save-page' });
+        } finally {
+            setSaving(false);
         }
     };
 
-    const modules = {
-        toolbar: [
-            [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-            ['bold', 'italic', 'underline', 'strike', 'blockquote'],
-            [{ 'list': 'ordered' }, { 'list': 'bullet' }, { 'indent': '-1' }, { 'indent': '+1' }],
-            ['link', 'image', 'video'],
-            ['clean']
-        ],
+    const handleReset = async () => {
+        if (!builtIn) return;
+        if (!window.confirm('Remove your saved version and show the original default text on the website?')) return;
+        try {
+            await api.delete(`/pages/${pageId}`);
+            setSaved(null);
+            loadBuiltIn();
+            toast.success('Page reset to the default text.');
+        } catch (error) {
+            console.error('Error resetting page:', error);
+            toast.error('Failed to reset page.');
+        }
     };
 
-    const formats = [
-        'header',
-        'bold', 'italic', 'underline', 'strike', 'blockquote',
-        'list', 'bullet', 'indent',
-        'link', 'image', 'video'
-    ];
+    const modules = buildQuillModules({ video: true, headers: [1, 2, 3, 4, 5, 6, false] });
+    const formats = quillFormats;
 
-    if (!config) return null;
+    if (!config) {
+        return (
+            <div className="max-w-xl mx-auto text-center py-20 space-y-4">
+                <p className="text-gray-600">This page does not exist.</p>
+                <Link to="/admin/pages" className="text-sm font-bold text-[#3E2723] underline">Back to Policies &amp; Pages</Link>
+            </div>
+        );
+    }
 
     return (
         <div className="max-w-[1200px] mx-auto space-y-6 pb-20 animate-in fade-in duration-500">
@@ -89,8 +129,9 @@ const DynamicPageEditor = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                     <button
-                        onClick={() => navigate(-1)}
+                        onClick={() => navigate('/admin/pages')}
                         className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500"
+                        title="Back to Policies & Pages"
                     >
                         <ArrowLeft className="w-5 h-5" />
                     </button>
@@ -99,51 +140,89 @@ const DynamicPageEditor = () => {
                         subtitle={config.subtitle}
                     />
                 </div>
-                <button
-                    onClick={handleSave}
-                    className="flex items-center justify-center gap-2 px-6 py-3 bg-[#3E2723] text-white rounded-xl text-sm font-bold hover:bg-[#5D4037] transition-all shadow-lg shadow-[#3E2723]/20 active:scale-95"
-                >
-                    <Save className="w-5 h-5" />
-                    Save Changes
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                    {builtIn?.path && (
+                        <a
+                            href={builtIn.path}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex items-center gap-2 px-4 py-3 border border-gray-200 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-50"
+                        >
+                            <ExternalLink className="w-4 h-4" /> View on site
+                        </a>
+                    )}
+                    {builtIn && saved && (
+                        <button
+                            onClick={handleReset}
+                            className="flex items-center gap-2 px-4 py-3 border border-gray-200 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-50"
+                        >
+                            <RotateCcw className="w-4 h-4" /> Reset to default
+                        </button>
+                    )}
+                    <button
+                        onClick={handleSave}
+                        disabled={saving || loading}
+                        className="flex items-center justify-center gap-2 px-6 py-3 bg-[#3E2723] text-white rounded-xl text-sm font-bold hover:bg-[#5D4037] transition-all shadow-lg shadow-[#3E2723]/20 active:scale-95 disabled:opacity-60"
+                    >
+                        {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                        Save Changes
+                    </button>
+                </div>
             </div>
+
+            {/* Status */}
+            {!loading && (
+                <div className={`rounded-xl px-4 py-3 text-sm border ${saved ? 'bg-green-50 border-green-100 text-green-800' : 'bg-amber-50 border-amber-100 text-amber-800'}`}>
+                    {saved
+                        ? <>Live on the website. Last saved {formatDateTime(saved.updatedAt)}.</>
+                        : <>The website is showing the default text below. Edit it and click <b>Save Changes</b> to publish your own version.</>}
+                </div>
+            )}
 
             {/* Editor Container */}
             <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                <div className="p-6 border-b border-gray-100 bg-gray-50/50">
-                    <div className="max-w-3xl space-y-4">
-                        <div className="space-y-2">
-                            <label className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-2">
-                                <Type className="w-3 h-3" /> Page Title
-                            </label>
-                            <input
-                                type="text"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                className="w-full p-4 bg-white border border-gray-200 rounded-xl text-lg font-bold text-gray-900 focus:border-[#3E2723] focus:ring-0 outline-none transition-all"
-                                placeholder="Enter page title"
-                            />
-                        </div>
+                {loading ? (
+                    <div className="flex justify-center p-20">
+                        <Loader2 className="w-8 h-8 animate-spin text-[#3E2723]" />
                     </div>
-                </div>
+                ) : (
+                    <>
+                        <div className="p-6 border-b border-gray-100 bg-gray-50/50">
+                            <div className="max-w-3xl space-y-4">
+                                <div className="space-y-2">
+                                    <label className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-2">
+                                        <Type className="w-3 h-3" /> Page Title
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={title}
+                                        onChange={(e) => setTitle(e.target.value)}
+                                        className="w-full p-4 bg-white border border-gray-200 rounded-xl text-lg font-bold text-gray-900 focus:border-[#3E2723] focus:ring-0 outline-none transition-all"
+                                        placeholder="Enter page title"
+                                    />
+                                </div>
+                            </div>
+                        </div>
 
-                <div className="p-6">
-                    <div className="space-y-2">
-                        <label className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-2 mb-2">
-                            <Layout className="w-3 h-3" /> Page Content
-                        </label>
-                        <div className="prose-admin">
-                            <ReactQuill
-                                theme="snow"
-                                value={content}
-                                onChange={setContent}
-                                modules={modules}
-                                formats={formats}
-                                className="h-[500px] mb-12 bg-white rounded-xl"
-                            />
+                        <div className="p-6">
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-2 mb-2">
+                                    <Layout className="w-3 h-3" /> Page Content
+                                </label>
+                                <div className="prose-admin">
+                                    <ReactQuill
+                                        theme="snow"
+                                        value={content}
+                                        onChange={setContent}
+                                        modules={modules}
+                                        formats={formats}
+                                        className="h-[500px] mb-12 bg-white rounded-xl"
+                                    />
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                </div>
+                    </>
+                )}
             </div>
 
             {/* Helper Info */}
@@ -154,8 +233,8 @@ const DynamicPageEditor = () => {
                 <div>
                     <h4 className="text-sm font-bold text-blue-900">Pro Tip</h4>
                     <p className="text-xs text-blue-700 mt-1">
-                        You can drag and drop images directly into the editor. Use the toolbar to format headers, lists, and links.
-                        Changes will be reflected on the live website immediately after saving.
+                        Use headings for each section, and the toolbar for lists, links, colours and highlights.
+                        Changes appear on the live website as soon as you click Save Changes.
                     </p>
                 </div>
             </div>

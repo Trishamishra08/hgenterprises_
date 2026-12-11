@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Wind, Droplets, Sun, Shield, Sparkles, ArrowLeft, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
+import { cleanRichHtml, hasRichContent } from '../../../utils/richText';
+import { DEFAULT_PAGE_CONTENT } from '../../../data/defaultPageContent';
+
+// Same built-in text the admin editor starts from (Admin → Policies & Pages)
+const PAGE_DEFAULT = DEFAULT_PAGE_CONTENT['jewelry-care'];
 
 const CareGuidePage = () => {
     const navigate = useNavigate();
@@ -24,14 +29,14 @@ const CareGuidePage = () => {
 
     const defaultTips = [
         {
-            title: "Store Separately",
+            title: PAGE_DEFAULT.sections[0].title,
             icon: <Shield className="w-5 h-5 text-[#D39A9F]" />,
-            content: "Store your ornaments in independent pouches or boxes. Contact between hardware can cause micro-scratches."
+            content: PAGE_DEFAULT.sections[0].content
         },
         {
-            title: "Avoid Moisture",
+            title: PAGE_DEFAULT.sections[1].title,
             icon: <Droplets className="w-5 h-5 text-[#D39A9F]" />,
-            content: "Remove jewellery before bathing, swimming, or intense workouts. Chlorine and salt water accelerate tarnishing."
+            content: PAGE_DEFAULT.sections[1].content
         }
     ];
 
@@ -55,11 +60,18 @@ const CareGuidePage = () => {
                         <div className="flex justify-center p-20">
                             <RefreshCw className="w-8 h-8 animate-spin text-[#D39A9F]" />
                         </div>
-                    ) : pageContent ? (
+                    ) : pageContent && hasRichContent(pageContent.content) ? (
+                        <>
                         <div
                             className="prose prose-lg max-w-none font-serif text-gray-700 dynamic-content"
-                            dangerouslySetInnerHTML={{ __html: pageContent.content }}
+                            dangerouslySetInnerHTML={{ __html: cleanRichHtml(pageContent.content) }}
                         />
+                        {pageContent.updatedAt && (
+                            <p className="mt-10 text-[11px] uppercase tracking-widest text-gray-400">
+                                Last updated {new Date(pageContent.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                            </p>
+                        )}
+                        </>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 text-left">
                             {defaultTips.map((tip, i) => (

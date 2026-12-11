@@ -1,89 +1,99 @@
 import React from 'react';
-import { Mail, Phone, MapPin, ArrowLeft } from 'lucide-react';
+import { Mail, Phone, MapPin, ArrowLeft, MessageCircle, ExternalLink } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import ChitChatSection from '../components/ChitChatSection';
-import contactImg from '../../../assets/editorial/item7.png';
+import { InquiryForm } from '../components/InquiryForm';
+import ReviewQrCard from '../components/ReviewQrCard';
+import { useShop } from '../../../context/ShopContext';
+import { getWhatsAppNumber, whatsappLink, telLink } from '../../../utils/contact';
+
+const DEFAULT_ADDRESS = 'RNO.4 Gulberg Chawl, Damu Nagar, Akurli Road, Kandivali East, Mumbai, Maharashtra 400101';
+const DEFAULT_MAP_LINK = 'https://share.google/3wFnFu8zhv8Hutm8Q';
+
+const InfoCard = ({ icon: Icon, title, children }) => (
+    <div className="p-4 rounded-2xl border border-gray-100 bg-[#FDF5F6] flex items-center gap-4">
+        <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm border border-gray-100 shrink-0">
+            <Icon className="w-4 h-4 text-[#D39A9F]" />
+        </div>
+        <div className="flex flex-col min-w-0">
+            <h3 className="font-serif text-[14px] font-normal text-black leading-none mb-1">{title}</h3>
+            {children}
+        </div>
+    </div>
+);
 
 const ContactPage = () => {
     const navigate = useNavigate();
+    const { settings } = useShop();
+
+    const email = settings?.email || 'concierge@hgjewels.com';
+    const phone = settings?.phone || '';
+    const whatsapp = getWhatsAppNumber(settings);
+    const address = settings?.address || DEFAULT_ADDRESS;
+    const mapLink = settings?.mapLink || DEFAULT_MAP_LINK;
+    // Google share links can't be embedded, so the map preview is built from the address
+    const mapEmbed = `https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed`;
+    const linkCls = 'text-[11px] font-bold tracking-wider text-gray-500 hover:text-black transition-all break-all';
 
     return (
         <div className="bg-white min-h-screen selection:bg-[#D39A9F] selection:text-white">
-            <div className="flex flex-col md:flex-row min-h-[calc(100vh-104px)]">
-                
-                {/* Left Side: Content Column - Ultra Compact & Centered */}
-                <div className="w-full md:w-1/2 p-6 md:p-12 lg:p-24 flex flex-col justify-center">
-                    <div className="max-w-md mx-auto w-full">
-                        <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-black hover:text-[#D39A9F] transition-all group font-bold uppercase tracking-widest text-[10px] mb-8">
-                            <ArrowLeft className="w-3 h-3 group-hover:-translate-x-1 transition-transform" />
-                            Back
-                        </button>
+            <div className="max-w-6xl mx-auto px-5 md:px-8 py-8 md:py-14">
+                <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-black hover:text-[#D39A9F] transition-all group font-bold uppercase tracking-widest text-[10px] mb-8">
+                    <ArrowLeft className="w-3 h-3 group-hover:-translate-x-1 transition-transform" />
+                    Back
+                </button>
 
-                        <div className="text-left mb-10">
-                            <span className="text-[#D39A9F] text-[10px] font-bold uppercase tracking-[0.4em] mb-3 block">Personal Assistance</span>
-                            <h1 className="text-3xl md:text-5xl font-serif text-black mb-4 tracking-tight font-normal">
-                                Contact & <span className="italic text-[#D39A9F]">Concierge</span>
-                            </h1>
-                            <p className="text-gray-400 text-xs md:text-sm italic font-serif leading-relaxed">
-                                Whether you seek styling advice or have a query about your order, our dedicated team is at your service.
-                            </p>
+                <div className="text-left mb-10">
+                    <span className="text-[#D39A9F] text-[10px] font-bold uppercase tracking-[0.4em] mb-3 block">Personal Assistance</span>
+                    <h1 className="text-3xl md:text-5xl font-serif text-black mb-4 tracking-tight font-normal">
+                        Contact & <span className="italic text-[#D39A9F]">Concierge</span>
+                    </h1>
+                    <p className="text-gray-400 text-xs md:text-sm italic font-serif leading-relaxed max-w-xl">
+                        Jewellery, machinery or tools — send us your requirement and our team will get back to you within 24 hours.
+                    </p>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+                    {/* Contact details + map */}
+                    <div className="space-y-3">
+                        <InfoCard icon={Mail} title="Email">
+                            <a href={`mailto:${email}`} className={linkCls}>{email}</a>
+                        </InfoCard>
+                        {phone && (
+                            <InfoCard icon={Phone} title="Direct Line">
+                                <a href={telLink(phone)} className={linkCls}>{phone}</a>
+                            </InfoCard>
+                        )}
+                        <InfoCard icon={MessageCircle} title="WhatsApp">
+                            <a href={whatsappLink(whatsapp, 'Hello HG Enterprises, I have a query.')} target="_blank" rel="noopener noreferrer" className={linkCls}>{whatsapp}</a>
+                        </InfoCard>
+                        <InfoCard icon={MapPin} title="Main Office">
+                            <span className="text-[11px] text-gray-500 leading-snug">{address}</span>
+                            <a href={mapLink} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#2C6E9E] hover:underline">
+                                Open in Google Maps <ExternalLink className="w-3 h-3" />
+                            </a>
+                        </InfoCard>
+
+                        <div className="rounded-2xl overflow-hidden border border-gray-100 aspect-[16/10] bg-gray-50">
+                            <iframe
+                                title="HG Enterprises on Google Maps"
+                                src={mapEmbed}
+                                className="w-full h-full border-0"
+                                loading="lazy"
+                                referrerPolicy="no-referrer-when-downgrade"
+                                allowFullScreen
+                            />
                         </div>
+                    </div>
 
-                        {/* Direct Contact List - Maximum Compactness */}
-                        <div className="space-y-3 mb-10">
-                            <div className="p-4 rounded-2xl border border-gray-100 bg-[#FDF5F6] flex items-center gap-4 group hover:bg-white transiton-all duration-500">
-                                <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm border border-gray-100 group-hover:border-[#EBCDD0] shrink-0">
-                                    <Mail className="w-4 h-4 text-[#D39A9F]" />
-                                </div>
-                                <div className="flex flex-col">
-                                     <h3 className="font-serif text-[14px] font-normal text-black leading-none mb-1">Email Concierge</h3>
-                                    <a href="mailto:concierge@hgjewels.com" className="text-[10px] font-bold tracking-wider uppercase text-gray-500 hover:text-black transition-all">concierge@hgjewels.com</a>
-                                </div>
-                            </div>
-
-                            <div className="p-4 rounded-2xl border border-gray-100 bg-[#FDF5F6] flex items-center gap-4 group hover:bg-white transiton-all duration-500">
-                                <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm border border-gray-100 group-hover:border-[#EBCDD0] shrink-0">
-                                    <Phone className="w-4 h-4 text-[#D39A9F]" />
-                                </div>
-                                <div className="flex flex-col">
-                                     <h3 className="font-serif text-[14px] font-normal text-black leading-none mb-1">Direct Line</h3>
-                                    <a href="tel:+919076062592" className="text-[10px] font-bold tracking-wider uppercase text-gray-500 hover:text-black transition-all">+91 90760 62592</a>
-                                </div>
-                            </div>
-
-                            <div className="p-4 rounded-2xl border border-gray-100 bg-[#FDF5F6] flex items-center gap-4 group hover:bg-white transiton-all duration-500">
-                                <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm border border-gray-100 group-hover:border-[#EBCDD0] shrink-0">
-                                    <MapPin className="w-4 h-4 text-[#D39A9F]" />
-                                </div>
-                                <div className="flex flex-col">
-                                     <h3 className="font-serif text-[14px] font-normal text-black leading-none mb-1">Main Office</h3>
-                                    <span className="text-[10px] font-bold tracking-wider uppercase text-gray-500">Kandivali East, Mumbai</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Form Integration */}
-                        <div className="mt-8 scale-95 origin-left">
-                             <ChitChatSection />
-                        </div>
+                    {/* Inquiry form */}
+                    <div className="border border-gray-100 rounded-2xl p-5 md:p-7 shadow-sm h-fit">
+                        <h2 className="font-serif text-2xl text-black mb-1">Send us an inquiry</h2>
+                        <p className="text-[12px] text-gray-400 mb-5">You will get an instant confirmation by email.</p>
+                        <InquiryForm source="contact-page" />
                     </div>
                 </div>
 
-                {/* Right Side: Image Column - Full Space Image (Desktop Only) */}
-                <div className="hidden md:block md:w-1/2 relative bg-gray-50">
-                    <img 
-                        src={contactImg} 
-                        alt="Harshad Gauri Collective" 
-                        className="absolute inset-0 w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black/20 flex items-end p-16">
-                        <div className="text-white">
-                            <p className="text-[10px] uppercase tracking-[0.5em] mb-2 font-bold opacity-80">Heritage Jewellery</p>
-                            <h2 className="text-4xl font-display leading-tight">Your Journey to <br/>Brilliance Starts Here</h2>
-                        </div>
-                    </div>
-                </div>
-
+                <ReviewQrCard className="mt-10" />
             </div>
         </div>
     );

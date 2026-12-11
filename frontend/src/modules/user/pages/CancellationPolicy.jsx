@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { XCircle, Clock, CreditCard, RefreshCw, AlertCircle, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
+import { cleanRichHtml, hasRichContent } from '../../../utils/richText';
+import { DEFAULT_PAGE_CONTENT } from '../../../data/defaultPageContent';
+
+// Same built-in text the admin editor starts from (Admin → Policies & Pages)
+const PAGE_DEFAULT = DEFAULT_PAGE_CONTENT['cancellation-policy'];
 
 const CancellationPolicy = () => {
     const navigate = useNavigate();
@@ -24,14 +29,14 @@ const CancellationPolicy = () => {
 
     const defaultSections = [
         {
-            title: "Cancellation Window",
+            title: PAGE_DEFAULT.sections[0].title,
             icon: <Clock className="w-6 h-6" />,
-            content: "Orders can be cancelled within 12 hours of placement. Since our pieces are handcrafted with precision."
+            content: PAGE_DEFAULT.sections[0].content
         },
         {
-            title: "Refund Process",
+            title: PAGE_DEFAULT.sections[1].title,
             icon: <CreditCard className="w-6 h-6" />,
-            content: "Once a cancellation is approved, the refund will be initiated to your original payment method."
+            content: PAGE_DEFAULT.sections[1].content
         }
     ];
 
@@ -62,11 +67,18 @@ const CancellationPolicy = () => {
                         <div className="flex justify-center p-20">
                             <RefreshCw className="w-8 h-8 animate-spin text-[#D39A9F]" />
                         </div>
-                    ) : pageContent ? (
+                    ) : pageContent && hasRichContent(pageContent.content) ? (
+                        <>
                         <div
                             className="prose prose-lg max-w-none font-serif text-gray-700 dynamic-content"
-                            dangerouslySetInnerHTML={{ __html: pageContent.content }}
+                            dangerouslySetInnerHTML={{ __html: cleanRichHtml(pageContent.content) }}
                         />
+                        {pageContent.updatedAt && (
+                            <p className="mt-10 text-[11px] uppercase tracking-widest text-gray-400">
+                                Last updated {new Date(pageContent.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                            </p>
+                        )}
+                        </>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 text-left">
                             {defaultSections.map((section, idx) => (

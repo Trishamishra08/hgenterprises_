@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Shield, Award, Calendar, RefreshCw, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
+import { cleanRichHtml, hasRichContent } from '../../../utils/richText';
+import { DEFAULT_PAGE_CONTENT } from '../../../data/defaultPageContent';
+
+// Same built-in text the admin editor starts from (Admin → Policies & Pages)
+const PAGE_DEFAULT = DEFAULT_PAGE_CONTENT['warranty-info'];
 
 const WarrantyInfo = () => {
     const navigate = useNavigate();
@@ -24,14 +29,14 @@ const WarrantyInfo = () => {
 
     const defaultFeatures = [
         {
-            title: "Authenticity Guarantee",
+            title: PAGE_DEFAULT.sections[0].title,
             icon: <Award className="w-6 h-6 text-[#D39A9F]" />,
-            content: "Every HG piece comes with a certificate of authenticity, ensuring the purity of metals and quality of stones."
+            content: PAGE_DEFAULT.sections[0].content
         },
         {
-            title: "Lifetime Plating",
+            title: PAGE_DEFAULT.sections[1].title,
             icon: <Shield className="w-6 h-6 text-[#D39A9F]" />,
-            content: "We offer lifetime plating support for our 18k gold-toned pieces to maintain their original brilliance."
+            content: PAGE_DEFAULT.sections[1].content
         }
     ];
 
@@ -59,11 +64,18 @@ const WarrantyInfo = () => {
                         <div className="flex justify-center p-20">
                             <RefreshCw className="w-8 h-8 animate-spin text-[#D39A9F]" />
                         </div>
-                    ) : pageContent ? (
+                    ) : pageContent && hasRichContent(pageContent.content) ? (
+                        <>
                         <div
                             className="prose prose-lg max-w-none font-serif text-gray-700 dynamic-content"
-                            dangerouslySetInnerHTML={{ __html: pageContent.content }}
+                            dangerouslySetInnerHTML={{ __html: cleanRichHtml(pageContent.content) }}
                         />
+                        {pageContent.updatedAt && (
+                            <p className="mt-10 text-[11px] uppercase tracking-widest text-gray-400">
+                                Last updated {new Date(pageContent.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                            </p>
+                        )}
+                        </>
                     ) : (
                         <div className="space-y-12">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

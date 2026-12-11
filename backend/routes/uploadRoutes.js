@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { upload, uploadToCloudinary } = require('../config/cloudinary');
+const { upload, uploadToCloudinary, uploadDocument, uploadFileToCloudinary } = require('../config/cloudinary');
+const { authMiddleware, adminMiddleware } = require('../middleware/authMiddleware');
 const { applyWatermark } = require('../utils/watermark');
 const { prepareCatalogImage } = require('../utils/bgRemove');
 
@@ -23,6 +24,26 @@ router.post('/image', upload.single('image'), async (req, res) => {
         console.error('Upload route image processing failed:', error);
         res.status(500).json({ message: error.message });
     }
+});
+
+// Catalogue books, company documents, event & gallery photos: kept exactly as uploaded
+router.post('/file', authMiddleware, adminMiddleware, (req, res) => {
+    uploadDocument.single('file')(req, res, async (err) => {
+        if (err) return res.status(400).json({ message: err.message });
+        if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
+        try {
+            const isPdf = req.file.mimetype === 'application/pdf';
+            const result = await uploadFileToCloudinary(req.file.buffer, {
+                folder: isPdf ? 'HGEnterprises/documents' : 'HGEnterprises/gallery',
+                isPdf,
+                originalName: req.file.originalname,
+            });
+            res.json({ url: result.secure_url, fileType: isPdf ? 'pdf' : 'image', name: req.file.originalname });
+        } catch (error) {
+            console.error('File upload failed:', error);
+            res.status(500).json({ message: error.message });
+        }
+    });
 });
 
 module.exports = router;

@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
+import { buildQuillModules } from '../../../utils/quillConfig';
 import PageHeader from '../components/common/PageHeader';
 import api from '../../../utils/api';
 import { toast } from 'react-hot-toast';
@@ -95,15 +96,7 @@ const BlogManagement = () => {
     };
 
     // Quill Modules
-    const modules = {
-        toolbar: [
-            [{ 'header': [1, 2, 3, false] }],
-            ['bold', 'italic', 'underline', 'strike', 'blockquote'],
-            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-            ['link', 'image'],
-            ['clean']
-        ],
-    };
+    const modules = buildQuillModules();
 
     const filteredBlogs = blogs.filter(blog => {
         const matchesSearch = blog.title.toLowerCase().includes(searchTerm.toLowerCase());

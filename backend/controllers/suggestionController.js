@@ -57,3 +57,32 @@ exports.deleteSuggestion = async (req, res) => {
         res.status(500).json({ message: 'Failed to delete suggestion', error: error.message });
     }
 };
+
+// Public Suggestions Board: only what the admin has published, newest first
+exports.getPublishedSuggestions = async (req, res) => {
+    try {
+        const items = await Suggestion.find({ isPublished: true })
+            .select('name message adminReply createdAt')
+            .sort({ createdAt: -1 })
+            .limit(60)
+            .lean();
+        // First name only on the public board
+        res.json(items.map((s) => ({ ...s, name: String(s.name || '').trim().split(/\s+/)[0] || 'Customer' })));
+    } catch (error) {
+        res.status(500).json({ message: 'Failed to fetch suggestions', error: error.message });
+    }
+};
+
+// Feedback moderation: publish/unpublish and reply
+exports.moderateSuggestion = async (req, res) => {
+    try {
+        const patch = {};
+        if (typeof req.body.isPublished === 'boolean') patch.isPublished = req.body.isPublished;
+        if (typeof req.body.adminReply === 'string') patch.adminReply = req.body.adminReply.trim();
+        const suggestion = await Suggestion.findByIdAndUpdate(req.params.id, patch, { new: true });
+        if (!suggestion) return res.status(404).json({ message: 'Suggestion not found' });
+        res.json({ message: 'Updated', suggestion });
+    } catch (error) {
+        res.status(500).json({ message: 'Failed to update suggestion', error: error.message });
+    }
+};

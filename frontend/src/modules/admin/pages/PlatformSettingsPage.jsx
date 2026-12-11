@@ -14,6 +14,14 @@ const PlatformSettingsPage = () => {
     const [saving, setSaving] = useState(false);
     const [savingPdf, setSavingPdf] = useState(false);
     const [pdfExpanded, setPdfExpanded] = useState(true);
+    // Contact & customer touchpoints shown across the website
+    const [contact, setContact] = useState({
+        phone: '', email: '', address: '',
+        whatsappNumber: '+91 87790 07979',
+        reviewLink: 'https://nfcplus.reviewpads.com/www.hgenterprises.in',
+        mapLink: 'https://share.google/3wFnFu8zhv8Hutm8Q',
+        inquiryAutoReply: '',
+    });
 
     const [pdfBrochure, setPdfBrochure] = useState({
         companyName:      'HARSHAD GAURI ENTERPRISES',
@@ -35,6 +43,11 @@ const PlatformSettingsPage = () => {
             setCodMaxAmount(settings.codMaxAmount ?? 30000);
             setReturnWindowDays(settings.returnWindowDays ?? 7);
             setExchangeWindowDays(settings.exchangeWindowDays ?? 10);
+            setContact((prev) => {
+                const next = { ...prev };
+                Object.keys(prev).forEach((k) => { if (settings[k] !== undefined && settings[k] !== null) next[k] = settings[k]; });
+                return next;
+            });
             if (settings.pdfBrochure) {
                 setPdfBrochure(prev => ({ ...prev, ...settings.pdfBrochure }));
             }
@@ -49,7 +62,8 @@ const PlatformSettingsPage = () => {
                 shippingCharge: Number(shippingCharge),
                 codMaxAmount: Number(codMaxAmount),
                 returnWindowDays: Number(returnWindowDays),
-                exchangeWindowDays: Number(exchangeWindowDays)
+                exchangeWindowDays: Number(exchangeWindowDays),
+                ...contact,
             });
             toast.success("Platform configurations updated successfully");
         } catch (error) {
@@ -112,6 +126,50 @@ const PlatformSettingsPage = () => {
                         {saving ? "Saving..." : "Save Configuration"}
                     </button>
                 </div>
+            </div>
+
+            {/* ── CONTACT & CUSTOMER TOUCHPOINTS ─────────────────────────── */}
+            <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-xl shadow-black/[0.02] space-y-6">
+                <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-gray-50 rounded-2xl flex items-center justify-center border border-gray-100">
+                        <Phone className="w-6 h-6 text-[#D39A9F]" />
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-bold text-black uppercase tracking-wider">Contact & WhatsApp</h2>
+                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Used on every page — footer, product pages, contact page</p>
+                    </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {[
+                        ['whatsappNumber', 'WhatsApp number', 'Floating WhatsApp button and all "Chat on WhatsApp" links'],
+                        ['phone', 'Phone number', 'Shown in the footer and contact page'],
+                        ['email', 'Email', ''],
+                        ['address', 'Office address', 'Also used for the map on the contact page'],
+                        ['mapLink', 'Google Maps link', '"View on map" / "Open in Google Maps" buttons'],
+                        ['reviewLink', 'QR / review link', 'Shown as a QR code with a share button on the contact page'],
+                    ].map(([key, label, hint]) => (
+                        <div key={key} className="space-y-1.5">
+                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">{label}</label>
+                            <input
+                                value={contact[key] || ''}
+                                onChange={(e) => setContact((p) => ({ ...p, [key]: e.target.value }))}
+                                className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-sm font-medium text-gray-800 focus:border-[#8B4356] outline-none"
+                            />
+                            {hint && <p className="text-[9px] text-gray-400 ml-1 font-medium">{hint}</p>}
+                        </div>
+                    ))}
+                    <div className="space-y-1.5 md:col-span-2">
+                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] ml-1">Inquiry auto-reply message</label>
+                        <textarea
+                            rows={3}
+                            value={contact.inquiryAutoReply || ''}
+                            onChange={(e) => setContact((p) => ({ ...p, inquiryAutoReply: e.target.value }))}
+                            className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-sm font-medium text-gray-800 focus:border-[#8B4356] outline-none"
+                        />
+                        <p className="text-[9px] text-gray-400 ml-1 font-medium">Emailed automatically when a customer sends an inquiry (needs SMTP settings on the server).</p>
+                    </div>
+                </div>
+                <p className="text-[10px] text-gray-400">Click “Save Configuration” at the top to save.</p>
             </div>
 
             {/* ── TAX + SHIPPING ────────────────────────────────────────── */}

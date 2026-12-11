@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { RefreshCw, ShieldCheck, Mail, ShoppingBag, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
+import { cleanRichHtml, hasRichContent } from '../../../utils/richText';
+import { DEFAULT_PAGE_CONTENT } from '../../../data/defaultPageContent';
+
+// Same built-in text the admin editor starts from (Admin → Policies & Pages)
+const PAGE_DEFAULT = DEFAULT_PAGE_CONTENT['return-refund-policy'];
 
 const ReturnsPolicy = () => {
     const navigate = useNavigate();
@@ -24,14 +29,14 @@ const ReturnsPolicy = () => {
 
     const defaultPolicies = [
         {
-            title: "7-Day Window",
+            title: PAGE_DEFAULT.sections[0].title,
             icon: <RefreshCw className="w-5 h-5 text-[#4A1015]" />,
-            content: "We offer a seven-day return window for all standard products from the date of delivery."
+            content: PAGE_DEFAULT.sections[0].content
         },
         {
-            title: "Full Refund",
+            title: PAGE_DEFAULT.sections[1].title,
             icon: <ShoppingBag className="w-5 h-5 text-[#4A1015]" />,
-            content: "Once approved, a full refund of the product value will be credited to your original payment method."
+            content: PAGE_DEFAULT.sections[1].content
         }
     ];
 
@@ -59,11 +64,18 @@ const ReturnsPolicy = () => {
                         <div className="flex justify-center p-20">
                             <RefreshCw className="w-8 h-8 animate-spin text-[#4A1015]" />
                         </div>
-                    ) : pageContent ? (
+                    ) : pageContent && hasRichContent(pageContent.content) ? (
+                        <>
                         <div
                             className="prose prose-lg max-w-none font-serif text-gray-700 dynamic-content"
-                            dangerouslySetInnerHTML={{ __html: pageContent.content }}
+                            dangerouslySetInnerHTML={{ __html: cleanRichHtml(pageContent.content) }}
                         />
+                        {pageContent.updatedAt && (
+                            <p className="mt-10 text-[11px] uppercase tracking-widest text-gray-400">
+                                Last updated {new Date(pageContent.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                            </p>
+                        )}
+                        </>
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
                             {defaultPolicies.map((p, i) => (

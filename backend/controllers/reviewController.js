@@ -63,7 +63,7 @@ exports.getFeaturedReviews = async (req, res) => {
             isVisible: true,
         })
             .populate('userId', 'name userImage')
-            .populate('productId', 'name image category')
+            .populate('productId', 'name image category department')
             .sort({ createdAt: -1 })
             .limit(limit);
 
@@ -72,7 +72,7 @@ exports.getFeaturedReviews = async (req, res) => {
             const obj = r.toObject();
             if (!obj.productId || !obj.productId.name) {
                 const rawId = r.productId?._id || r.productId;
-                let item = await Product.findById(rawId).select('name image category');
+                let item = await Product.findById(rawId).select('name image category department');
                 if (!item) item = await Pack.findById(rawId).select('name image');
                 if (item) {
                     obj.productId = {
@@ -80,6 +80,7 @@ exports.getFeaturedReviews = async (req, res) => {
                         name: item.name,
                         image: item.image,
                         category: item.category,
+                        department: item.department,
                     };
                 }
             }

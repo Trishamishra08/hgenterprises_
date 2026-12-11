@@ -6,7 +6,7 @@ import {
     FileText, MessageSquare, Ticket, Settings, Plus, List, BookOpen,
     Clock, RefreshCw, RefreshCcw, RotateCcw, Boxes, ClipboardList, MapPin, Truck, CheckCircle2, XCircle,
     AlertTriangle, FileBarChart, Percent, Video, Calendar, SlidersHorizontal, ScrollText, PlayCircle, Library, Share2, KeyRound,
-    BellOff
+    BellOff, PhoneCall, Store, Images, CalendarDays, FolderOpen, Mail
 } from 'lucide-react';
 import { useShop } from '../../../context/ShopContext';
 import api from '../../../utils/api';
@@ -175,7 +175,9 @@ const AdminLayout = ({ children }) => {
                 },
             ],
         },
-        { name: 'Suggestions', icon: MessageSquare, path: '/admin/suggestions' },
+        { name: 'Inquiries & Follow-ups', icon: PhoneCall, path: '/admin/inquiries' },
+        { name: 'Stores', icon: Store, path: '/admin/stores' },
+        { name: 'Suggestions Board', icon: MessageSquare, path: '/admin/suggestions' },
         { name: 'Reviews', icon: Star, path: '/admin/reviews' },
         { name: 'Banners', icon: ImageIcon, path: '/admin/banners' },
         { name: 'Offers', icon: Ticket, path: '/admin/offers' },
@@ -183,11 +185,11 @@ const AdminLayout = ({ children }) => {
 
         { name: 'FAQ', icon: MessageSquare, path: '/admin/faq' },
         {
-            name: 'Pages',
-
+            name: 'Policies & Pages',
             icon: FileText,
             path: '/admin/pages',
             subItems: [
+                { name: 'All Policies & Pages', path: '/admin/pages', icon: ScrollText },
                 { name: 'Privacy Policy', path: '/admin/pages/privacy-policy', icon: FileText },
                 { name: 'Terms & Conditions', path: '/admin/pages/terms-conditions', icon: FileText },
                 { name: 'Return & Refund', path: '/admin/pages/return-refund-policy', icon: FileText },
@@ -210,6 +212,18 @@ const AdminLayout = ({ children }) => {
                 { name: 'Videos', path: '/admin/videos', icon: PlayCircle },
             ]
         },
+        {
+            name: 'Company Content',
+            icon: FolderOpen,
+            path: '/admin/catalogue',
+            subItems: [
+                { name: 'Catalogue Book', path: '/admin/catalogue', icon: BookOpen },
+                { name: 'Company Documents', path: '/admin/company-documents', icon: FileText },
+                { name: 'Events', path: '/admin/events', icon: CalendarDays },
+                { name: 'Gallery', path: '/admin/gallery', icon: Images },
+            ]
+        },
+        { name: 'Newsletter', icon: Mail, path: '/admin/newsletter' },
         { name: 'Blogs', icon: BookOpen, path: '/admin/blogs' },
         { name: 'Sections', icon: LayoutDashboard, path: '/admin/sections' },
         { name: 'Social Media', icon: Share2, path: '/admin/social' },

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import api from '../../../utils/api';
+import { cleanRichHtml } from '../../../utils/richText';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 
 const PolicyPage = () => {
@@ -39,7 +40,7 @@ const PolicyPage = () => {
                             Last updated {new Date(policy.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
                         </p>
                         {policy.youtubeUrl && <YouTubeEmbed url={policy.youtubeUrl} title={policy.title} className="mb-8" />}
-                        <div className="rich-content text-zinc-700 leading-relaxed" dangerouslySetInnerHTML={{ __html: policy.content }} />
+                        <div className="rich-content text-zinc-700 leading-relaxed" dangerouslySetInnerHTML={{ __html: cleanRichHtml(policy.content) }} />
                     </article>
                 )}
             </div>

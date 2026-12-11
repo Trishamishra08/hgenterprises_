@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import api from '../../../utils/api';
+import { cleanRichHtml } from '../../../utils/richText';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 
 const DEPARTMENT_LABELS = { jewellery: 'Jewellery', tools: 'Tools', machines: 'Machines' };
@@ -79,7 +80,7 @@ const GuidelinePage = () => {
                         <article>
                             <h1 className="text-3xl font-serif font-bold text-zinc-900 mb-6">{guideline.title}</h1>
                             {guideline.youtubeUrl && <YouTubeEmbed url={guideline.youtubeUrl} title={guideline.title} className="mb-6" />}
-                            <div className="rich-content text-zinc-700 leading-relaxed" dangerouslySetInnerHTML={{ __html: guideline.content }} />
+                            <div className="rich-content text-zinc-700 leading-relaxed" dangerouslySetInnerHTML={{ __html: cleanRichHtml(guideline.content) }} />
                         </article>
                     )}
                 </section>
