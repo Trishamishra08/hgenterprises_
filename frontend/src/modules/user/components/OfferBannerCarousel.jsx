@@ -1,11 +1,16 @@
 import React, { useState, useEffect, useCallback, useRef, useLayoutEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { DEFAULT_BANNER_OFFERS, OFFERS_HUB_PATH } from '../data/offerLandingData';
+import api from '../../../utils/api';
 
 const DWELL_MS = 2800;
 const TRANSITION_MS = 750;
 
-const OfferBannerCarousel = () => {
+/**
+ * "New designs & offers" carousel. Uses Admin → Marketing Banners when any exist
+ * (banners for `department` first, then the rest), else the built-in offers.
+ */
+const OfferBannerCarousel = ({ department } = {}) => {
     const [banners, setBanners] = useState(DEFAULT_BANNER_OFFERS);
     const [trackIndex, setTrackIndex] = useState(1);
     const [translateX, setTranslateX] = useState(0);
@@ -116,6 +121,21 @@ const OfferBannerCarousel = () => {
         return clearAutoplay;
     }, [isReady, banners.length, scheduleAutoplay, clearAutoplay]);
 
+    useEffect(() => {
+        let cancelled = false;
+        api.get('/marketing-banners').then((res) => {
+            const list = Array.isArray(res.data) ? res.data.filter((b) => b.image) : [];
+            if (cancelled || list.length === 0) return;
+            const rank = (b) => (department && b.department === department ? 0 : 1);
+            const mapped = [...list]
+                .sort((a, b) => rank(a) - rank(b))
+                .map((b) => ({ id: b._id, image: b.image, alt: b.title, link: b.link || '' }));
+            setBanners(mapped);
+            setTrackIndex(mapped.length > 1 ? 1 : 0);
+        }).catch(() => {});
+        return () => { cancelled = true; };
+    }, [department]);
+
     if (banners.length === 0) return null;
 
     const isLoop = banners.length > 1;
@@ -139,10 +159,14 @@ const OfferBannerCarousel = () => {
                         {loopSlides.map((banner, index) => {
                             const isActive = isLoop ? index === trackIndex : index === 0;
 
+                            const href = banner.link || OFFERS_HUB_PATH;
+                            const isExternal = /^https?:\/\//i.test(href);
+                            const SlideLink = isExternal ? 'a' : Link;
+                            const linkProps = isExternal ? { href, target: '_blank', rel: 'noopener noreferrer' } : { to: href };
                             return (
-                                <Link
+                                <SlideLink
                                     key={`${banner.id}-${index}`}
-                                    to={OFFERS_HUB_PATH}
+                                    {...linkProps}
                                     className={`offer-carousel-slide ${isActive ? 'is-active' : ''}`}
                                     aria-current={isActive ? 'true' : undefined}
                                     aria-hidden={!isActive}
@@ -159,7 +183,7 @@ const OfferBannerCarousel = () => {
                                             loading={Math.abs(index - trackIndex) <= 1 ? 'eager' : 'lazy'}
                                         />
                                     </div>
-                                </Link>
+                                </SlideLink>
                             );
                         })}
                     </div>

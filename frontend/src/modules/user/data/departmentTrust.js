@@ -52,3 +52,19 @@ DEPARTMENT_CERTIFICATIONS.tools = DEPARTMENT_CERTIFICATIONS.machines;
 
 export const getPromise = (dept) => DEPARTMENT_PROMISES[dept] || DEPARTMENT_PROMISES.jewellery;
 export const getCertifications = (dept) => DEPARTMENT_CERTIFICATIONS[dept] || DEPARTMENT_CERTIFICATIONS.jewellery;
+
+// "Design & Craftsmanship" block on the product page, per department
+export const DESIGN_CRAFTSMANSHIP = {
+    jewellery: {
+        title: 'Design & Craftsmanship',
+        text: 'We take careful note of prevailing jewellery trends and customer feedback to bring you the best. With our made-to-order model, each individually crafted piece goes through several quality checks before reaching your doorstep. Whether it is plain gold, diamond or gemstone jewellery, every design is finished by skilled artisans and certified for purity.',
+    },
+    machines: {
+        title: 'Engineering & Build Quality',
+        text: 'Every HG machine is engineered for the daily demands of jewellery manufacturing. Each unit is assembled from industrial-grade components, tested for performance and safety before dispatch, and backed by our service support, installation guidance and genuine spare parts.',
+    },
+    tools: {
+        title: 'Precision & Build Quality',
+        text: 'Our tools are selected and tested for accuracy, durability and comfortable everyday use at the jeweller\'s bench. Each piece is quality-checked before dispatch so that it performs reliably, job after job.',
+    },
+};

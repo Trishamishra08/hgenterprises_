@@ -32,6 +32,8 @@ import ProductStory from '../components/product/ProductStory';
 import ProductPlans from '../components/product/ProductPlans';
 import StoresNearYou from '../components/product/StoresNearYou';
 import { PromiseBox, CertifiedBy } from '../components/product/DepartmentTrust';
+import { DesignCraftsmanship, ProductGuidelines, RecentlyViewedStrip, FollowUs } from '../components/product/ProductPageExtras';
+import OfferBannerCarousel from '../components/OfferBannerCarousel';
 import InquiryModal from '../components/InquiryForm';
 import { hasRichContent, htmlToPlainText } from '../../../utils/richText';
 
@@ -2124,6 +2126,8 @@ const ProductDetails = () => {
                                         </p>
                                     </div>
                                 )}
+                                <DesignCraftsmanship department={productDepartment} />
+                                <FollowUs />
                             </div>
                         </div>
 
@@ -2151,6 +2155,17 @@ const ProductDetails = () => {
                         </div>
                     </div>
                     )}
+
+                    {/* Machine / tool guidelines (Admin → Resource Centre → Guidelines) */}
+                    <ProductGuidelines department={productDepartment} />
+
+                    {/* Recently viewed by this customer */}
+                    <RecentlyViewedStrip currentId={product?.id || product?._id} />
+
+                    {/* New designs & offers banner (marketing) */}
+                    <div className="mb-16 lg:mb-8">
+                        <OfferBannerCarousel department={productDepartment} />
+                    </div>
 
             </main>
 

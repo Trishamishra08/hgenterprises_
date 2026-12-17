@@ -23,6 +23,7 @@ import catRingWine from '../assets/cat_ring_wine.png';
 import catPendant from '../assets/cat_pendant.png';
 import catEarrings from '../assets/cat_earrings.png';
 import catBracelets from '../assets/cat_bracelets.png';
+import OfferBannerCarousel from '../components/OfferBannerCarousel';
 
 const Shop = () => {
     const { products, categories } = useShop();
@@ -1240,6 +1241,11 @@ const Shop = () => {
                             subCategory={selectedSubCategory}
                             className="mt-2 md:mt-4"
                         />
+
+                        {/* New designs & offers banner (marketing) */}
+                        <div className="mt-6">
+                            <OfferBannerCarousel department={shopDepartment} />
+                        </div>
                     </div>
                 </main>
             </div>

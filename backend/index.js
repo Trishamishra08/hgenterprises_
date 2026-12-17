@@ -133,6 +133,7 @@ app.use('/api/inquiries', require('./routes/inquiryRoutes'));
 app.use('/api/stores', require('./routes/storeRoutes'));
 app.use('/api/newsletter', require('./routes/newsletterRoutes'));
 app.use('/api/events', require('./routes/eventRoutes'));
+app.use('/api/marketing-banners', require('./routes/marketingBannerRoutes'));
 app.use('/api/gallery', require('./routes/galleryRoutes'));
 app.use('/api/documents', require('./routes/documentRoutes'));
 

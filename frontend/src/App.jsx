@@ -79,6 +79,7 @@ import SectionManagement from './modules/admin/pages/SectionManagement';
 import SectionEditor from './modules/admin/pages/SectionEditor';
 import DynamicPageEditor from './modules/admin/pages/DynamicPageEditor';
 import PoliciesPagesHub from './modules/admin/pages/PoliciesPagesHub';
+import MarketingBannerManagement from './modules/admin/pages/MarketingBannerManagement';
 import PlatformSettingsPage from './modules/admin/pages/PlatformSettingsPage';
 import AttributeManagement from './modules/admin/pages/AttributeManagement';
 import SocialMediaManager from './modules/admin/pages/SocialMediaManager';
@@ -239,6 +240,7 @@ const AppContent = () => {
                     <Route path="/reviews" element={<ReviewModeration />} />
                     <Route path="/support" element={<SupportManagement />} />
                     <Route path="/support/inquiries" element={<Navigate to="/admin/inquiries" replace />} />
+                    <Route path="/marketing-banners" element={<MarketingBannerManagement />} />
                     <Route path="/banners" element={<BannerManagement />} />
                     <Route path="/notifications" element={<GlobalNotificationManager />} />
                     <Route path="/notifications/add" element={<AddNotification />} />

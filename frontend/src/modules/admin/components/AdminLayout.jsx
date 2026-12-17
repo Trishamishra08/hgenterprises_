@@ -180,6 +180,7 @@ const AdminLayout = ({ children }) => {
         { name: 'Suggestions Board', icon: MessageSquare, path: '/admin/suggestions' },
         { name: 'Reviews', icon: Star, path: '/admin/reviews' },
         { name: 'Banners', icon: ImageIcon, path: '/admin/banners' },
+        { name: 'Marketing Banners', icon: ImageIcon, path: '/admin/marketing-banners' },
         { name: 'Offers', icon: Ticket, path: '/admin/offers' },
         { name: 'Notifications', icon: Bell, path: '/admin/notifications' },
 
