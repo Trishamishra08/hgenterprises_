@@ -21,6 +21,7 @@ const PlatformSettingsPage = () => {
         reviewLink: 'https://nfcplus.reviewpads.com/www.hgenterprises.in',
         mapLink: 'https://share.google/3wFnFu8zhv8Hutm8Q',
         inquiryAutoReply: '',
+        corporateEmail: '', hrEmail: '',
     });
 
     const [pdfBrochure, setPdfBrochure] = useState({
@@ -143,7 +144,9 @@ const PlatformSettingsPage = () => {
                     {[
                         ['whatsappNumber', 'WhatsApp number', 'Floating WhatsApp button and all "Chat on WhatsApp" links'],
                         ['phone', 'Phone number', 'Shown in the footer and contact page'],
-                        ['email', 'Email', ''],
+                        ['email', 'Email', 'Main / general enquiry email'],
+                        ['corporateEmail', 'Corporate email', '"Corporate" row in the 24x7 Enquiry Support box (hidden if empty)'],
+                        ['hrEmail', 'HR / careers email', '"HR" row in the 24x7 Enquiry Support box (hidden if empty)'],
                         ['address', 'Office address', 'Also used for the map on the contact page'],
                         ['mapLink', 'Google Maps link', '"View on map" / "Open in Google Maps" buttons'],
                         ['reviewLink', 'QR / review link', 'Shown as a QR code with a share button on the contact page'],

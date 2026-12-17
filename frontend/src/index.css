@@ -1500,12 +1500,12 @@ body {
 }
 
 .hg-enquiry-label {
-    color: #888;
-    font-weight: 400;
+    color: #4b4453;
+    font-weight: 600;
 }
 
 .hg-enquiry-value {
-    color: #de57c4;
+    color: #a3267f;
     text-decoration: none;
     font-weight: 500;
     margin-left: 4px;
@@ -1544,8 +1544,9 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #4a3c5c;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    color: #2f2638;
+    border: 1px solid #ead8e6;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -1557,13 +1558,13 @@ body {
 .hg-enquiry-wa-icon {
     width: 22px;
     height: 22px;
-    fill: #4a3c5c;
+    fill: #2f2638;
 }
 
 .hg-enquiry-action-label {
-    font-size: 0.62rem;
-    color: #4a3c5c;
-    font-weight: 500;
+    font-size: 0.68rem;
+    color: #2f2638;
+    font-weight: 600;
     text-align: center;
 }
 

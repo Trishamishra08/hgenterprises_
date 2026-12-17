@@ -47,6 +47,9 @@ const settingsSchema = new mongoose.Schema({
     // Auto reply sent when a customer submits an inquiry
     inquiryAutoReply: { type: String, default: 'Thank you for contacting HG Enterprises. We have received your inquiry and our team will get back to you within 24 hours.' },
     email: { type: String, default: 'hgenterprises@gmail.com' },
+    // Extra contact emails for the "24x7 Enquiry Support" box (row hidden when empty)
+    corporateEmail: { type: String, default: '' },
+    hrEmail: { type: String, default: '' },
     website: { type: String, default: 'www.hgenterprises.com' },
 
     // Footer Config

@@ -33,7 +33,7 @@ import ProductPlans from '../components/product/ProductPlans';
 import StoresNearYou from '../components/product/StoresNearYou';
 import { PromiseBox, CertifiedBy } from '../components/product/DepartmentTrust';
 import InquiryModal from '../components/InquiryForm';
-import { hasRichContent } from '../../../utils/richText';
+import { hasRichContent, htmlToPlainText } from '../../../utils/richText';
 
 const ProductDetails = () => {
     const { id } = useParams();
@@ -730,7 +730,7 @@ const ProductDetails = () => {
 
             // Description
             const rawDesc = product?.description || 'No description available.';
-            const cleanDesc = rawDesc.replace(/<[^>]*>/g, '').trim();
+            const cleanDesc = htmlToPlainText(rawDesc) || 'No description available.';
             doc.setTextColor(55, 65, 81);
             doc.setFont('Helvetica', 'normal');
             doc.setFontSize(9);

@@ -4,6 +4,7 @@ import { useShop } from '../../../context/ShopContext';
 import { useAuth } from '../../../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
+import { getPhoneNumber, getContactEmail, telLink } from '../../../utils/contact';
 
 const SupportForm = ({ onCancel, initialOrder = '' }) => {
     const { createTicket } = useShop();
@@ -102,7 +103,9 @@ const HelpCenter = () => {
     const [faqs, setFaqs] = useState([]);
     const [loading, setLoading] = useState(true);
     const { user } = useAuth();
-    const { orders, showNotification } = useShop();
+    const { orders, showNotification, settings } = useShop();
+    const supportPhone = getPhoneNumber(settings);
+    const supportEmail = getContactEmail(settings);
     const navigate = useNavigate();
 
     const [searchQuery, setSearchQuery] = useState('');
@@ -311,7 +314,7 @@ const HelpCenter = () => {
                                             </div>
                                             <div>
                                                 <p className="text-zinc-500 text-[10px] uppercase tracking-[0.2em] font-bold">Priority Line</p>
-                                                <p className="text-white text-sm font-medium tracking-wide">+91 90083 81564</p>
+                                                <a href={telLink(supportPhone)} className="block text-white text-sm font-medium tracking-wide hover:text-[#D39A9F]">{supportPhone}</a>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-4 group/item">
@@ -320,7 +323,7 @@ const HelpCenter = () => {
                                             </div>
                                             <div>
                                                 <p className="text-zinc-500 text-[10px] uppercase tracking-[0.2em] font-bold">Direct Email</p>
-                                                <p className="text-white text-sm font-medium tracking-wide">support@hgjewels.com</p>
+                                                <a href={`mailto:${supportEmail}`} className="block text-white text-sm font-medium tracking-wide break-all hover:text-[#D39A9F]">{supportEmail}</a>
                                             </div>
                                         </div>
                                     </div>

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { FileText, ShieldCheck, Scale, AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
+import { useShop } from '../../../context/ShopContext';
+import { getContactEmail } from '../../../utils/contact';
 import { cleanRichHtml, hasRichContent } from '../../../utils/richText';
 import { DEFAULT_PAGE_CONTENT } from '../../../data/defaultPageContent';
 
@@ -10,6 +12,8 @@ const PAGE_DEFAULT = DEFAULT_PAGE_CONTENT['terms-conditions'];
 
 const TermsAndConditions = () => {
     const navigate = useNavigate();
+    const { settings } = useShop();
+    const contactEmail = getContactEmail(settings);
     const [pageContent, setPageContent] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -104,7 +108,7 @@ const TermsAndConditions = () => {
                             Need clarification?
                         </h4>
                         <p className="text-xs md:text-sm text-gray-500 font-serif font-bold uppercase tracking-widest">
-                            support@hgjewels.com
+                            <a href={`mailto:${contactEmail}`} className="normal-case hover:underline">{contactEmail}</a>
                         </p>
                     </div>
                 </div>

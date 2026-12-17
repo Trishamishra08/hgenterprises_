@@ -19,11 +19,12 @@ import {
     XCircle
 } from 'lucide-react';
 import api from '../../../utils/api';
+import { getPhoneNumber, telLink } from '../../../utils/contact';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const OrderTracking = () => {
     const { orderId, view } = useParams();
-    const { orders } = useShop();
+    const { orders, settings } = useShop();
     const navigate = useNavigate();
     const [returnRequest, setReturnRequest] = React.useState(null);
     const [loadingReturn, setLoadingReturn] = React.useState(view === 'return');
@@ -380,7 +381,7 @@ const OrderTracking = () => {
                             <h4 className="text-base font-serif italic text-black mb-2 antialiased">Concierge Support</h4>
                             <p className="text-[10px] text-zinc-400 font-serif leading-relaxed mb-6">Available for your shipment queries.</p>
                             <div className="space-y-3">
-                                <a href="tel:+919008381564" className="flex items-center justify-center gap-2 w-full py-3 rounded-full border border-zinc-100 text-black font-bold text-[9px] uppercase tracking-widest hover:bg-zinc-50 transition-all">
+                                <a href={telLink(getPhoneNumber(settings))} className="flex items-center justify-center gap-2 w-full py-3 rounded-full border border-zinc-100 text-black font-bold text-[9px] uppercase tracking-widest hover:bg-zinc-50 transition-all">
                                     <Phone className="w-3 h-3 text-zinc-400" />
                                     Direct Line
                                 </a>

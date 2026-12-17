@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { InquiryForm } from '../components/InquiryForm';
 import ReviewQrCard from '../components/ReviewQrCard';
 import { useShop } from '../../../context/ShopContext';
-import { getWhatsAppNumber, whatsappLink, telLink } from '../../../utils/contact';
+import { getWhatsAppNumber, whatsappLink, telLink, getPhoneNumber } from '../../../utils/contact';
 
 const DEFAULT_ADDRESS = 'RNO.4 Gulberg Chawl, Damu Nagar, Akurli Road, Kandivali East, Mumbai, Maharashtra 400101';
 const DEFAULT_MAP_LINK = 'https://share.google/3wFnFu8zhv8Hutm8Q';
@@ -25,8 +25,8 @@ const ContactPage = () => {
     const navigate = useNavigate();
     const { settings } = useShop();
 
-    const email = settings?.email || 'concierge@hgjewels.com';
-    const phone = settings?.phone || '';
+    const email = settings?.email || 'hgenterprises@gmail.com';
+    const phone = getPhoneNumber(settings);
     const whatsapp = getWhatsAppNumber(settings);
     const address = settings?.address || DEFAULT_ADDRESS;
     const mapLink = settings?.mapLink || DEFAULT_MAP_LINK;

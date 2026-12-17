@@ -5,7 +5,7 @@ import hgLogoPremium from '../assets/logo_final.jpg';
 import { useShop } from '../../../context/ShopContext';
 import api from '../../../utils/api';
 import { SOCIAL_PLATFORMS } from '../../../utils/socialPlatforms';
-import { getWhatsAppNumber, whatsappLink } from '../../../utils/contact';
+import { getWhatsAppNumber, whatsappLink, getPhoneNumber, telLink } from '../../../utils/contact';
 
 
 const Footer = () => {
@@ -20,7 +20,7 @@ const Footer = () => {
         footerDescription: 'HG Enterprises brings you the finest handcrafted jewellery, blending traditional artistry with modern sophistication. Discover a world of exquisite brilliance.',
         address: 'RNO.4 GULBERG CHAWL DAMU, NAGAR AKURLI ROAD, Kandivali East, Mumbai, Maharashtra, India, 400101',
         phone: '+91 87790 07979',
-        email: 'concierge@hgjewels.com',
+        email: 'hgenterprises@gmail.com',
 
         footerColumn1Title: 'Experience',
         footerColumn2Title: 'Policies',
@@ -220,9 +220,9 @@ const Footer = () => {
                                     <Mail className="w-4 h-4 text-primary group-hover:scale-110 transition-transform" />
                                     <span className="text-[11px] font-medium">{settings.email}</span>
                                 </a>
-                                <a href={`tel:${settings.phone}`} className="flex items-center gap-3 text-zinc-400 hover:text-white transition-colors group">
+                                <a href={telLink(getPhoneNumber(settings))} className="flex items-center gap-3 text-zinc-400 hover:text-white transition-colors group">
                                     <Phone className="w-4 h-4 text-primary group-hover:scale-110 transition-transform" />
-                                    <span className="text-[11px] font-medium">{settings.phone}</span>
+                                    <span className="text-[11px] font-medium">{getPhoneNumber(settings)}</span>
                                 </a>
                                 <a href={whatsappLink(getWhatsAppNumber(globalSettings), 'Hello HG Enterprises, I have a query.')} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-zinc-400 hover:text-white transition-colors group">
                                     <MessageCircle className="w-4 h-4 text-emerald-500 group-hover:scale-110 transition-transform" />

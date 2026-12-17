@@ -15,7 +15,7 @@ import {
     Mail,
 } from 'lucide-react';
 import { useShop } from '../../../context/ShopContext';
-import { getWhatsAppNumber, whatsappLink, telLink } from '../../../utils/contact';
+import { getWhatsAppNumber, whatsappLink, telLink, getPhoneNumber } from '../../../utils/contact';
 
 const PROMISE_ITEMS = [
     { icon: Store, label: 'Pan India Presence', sub: '50+ Cities Nationwide' },
@@ -33,18 +33,18 @@ const HGPromise = () => {
     const { settings } = useShop();
 
     const phone = getWhatsAppNumber(settings);
-    const generalEmail = settings?.email || 'concierge@hgjewels.com';
+    const generalEmail = settings?.email || 'hgenterprises@gmail.com';
     const waUrl = whatsappLink(phone, 'Hello HG Enterprises, I need assistance.');
 
     const enquiryLinks = [
         { label: 'General', value: generalEmail, href: `mailto:${generalEmail}` },
-        { label: 'Corporate', value: 'corporate@hgjewels.com', href: 'mailto:corporate@hgjewels.com' },
-        { label: 'Hr', value: 'careers@hgjewels.com', href: 'mailto:careers@hgjewels.com' },
+        settings?.corporateEmail && { label: 'Corporate', value: settings.corporateEmail, href: `mailto:${settings.corporateEmail}` },
+        settings?.hrEmail && { label: 'HR', value: settings.hrEmail, href: `mailto:${settings.hrEmail}` },
         { label: 'Grievance', value: 'click here', href: '/help', isLink: true },
-    ];
+    ].filter(Boolean);
 
     const actionIcons = [
-        { icon: Phone, label: 'Call Us', href: telLink(settings?.phone || phone) },
+        { icon: Phone, label: 'Call Us', href: telLink(getPhoneNumber(settings)) },
         { icon: MessageCircle, label: 'Chat', href: '/help' },
         { icon: null, label: 'Whatsapp', href: waUrl, isWhatsApp: true },
         { icon: Mail, label: 'Email', href: `mailto:${generalEmail}` },

@@ -13,3 +13,14 @@ export const whatsappLink = (number, text = '') =>
     `https://wa.me/${toWaDigits(number)}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 
 export const telLink = (number = '') => `tel:+${toWaDigits(number)}`;
+
+// Placeholder that shipped as the Settings default; never show it to customers
+const PLACEHOLDER_PHONE = '+91 91234 56789';
+/** Main call number: admin "Phone number" setting, else the WhatsApp number. */
+export const getPhoneNumber = (settings) => {
+    const phone = (settings?.phone || '').trim();
+    return phone && phone !== PLACEHOLDER_PHONE ? phone : getWhatsAppNumber(settings);
+};
+export const DEFAULT_EMAIL = 'hgenterprises@gmail.com';
+/** Main contact email from admin settings. */
+export const getContactEmail = (settings) => (settings?.email || DEFAULT_EMAIL).trim();

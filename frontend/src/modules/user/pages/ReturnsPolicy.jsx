@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { RefreshCw, ShieldCheck, Mail, ShoppingBag, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../utils/api';
+import { useShop } from '../../../context/ShopContext';
+import { getContactEmail } from '../../../utils/contact';
 import { cleanRichHtml, hasRichContent } from '../../../utils/richText';
 import { DEFAULT_PAGE_CONTENT } from '../../../data/defaultPageContent';
 
@@ -10,6 +12,8 @@ const PAGE_DEFAULT = DEFAULT_PAGE_CONTENT['return-refund-policy'];
 
 const ReturnsPolicy = () => {
     const navigate = useNavigate();
+    const { settings } = useShop();
+    const contactEmail = getContactEmail(settings);
     const [pageContent, setPageContent] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -94,7 +98,7 @@ const ReturnsPolicy = () => {
 
                     <div className="mt-16 p-8 bg-[#FDF5F6] rounded-2xl border-l-4 border-l-[#4A1015]">
                         <h4 className="font-display text-sm text-[#4A1015] font-bold uppercase tracking-widest mb-3">Questions?</h4>
-                        <p className="text-[11px] md:text-xs text-black/60 font-serif italic mb-2 leading-relaxed uppercase tracking-widest font-bold">concierge@hgjewels.com</p>
+                        <p className="text-[11px] md:text-xs text-black/60 font-serif italic mb-2 leading-relaxed uppercase tracking-widest font-bold"><a href={`mailto:${contactEmail}`} className="normal-case hover:underline">{contactEmail}</a></p>
                     </div>
                 </div>
             </div>
