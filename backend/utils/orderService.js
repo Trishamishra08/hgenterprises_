@@ -194,10 +194,21 @@ async function markPaid(order, paymentId) {
             order.status = 'Processing';
             order.statusHistory.push({ status: 'Processing', note: 'Online payment received' });
         }
+        order.adminSeen = false;
         await order.save();
     }
     await deductStock(order._id);
     return Order.findById(order._id);
 }
 
-module.exports = { OrderError, priceOrder, deductStock, restoreStock, markPaid, adjustItemsStock, refundOnline };
+/** Tell every open admin panel that an order was confirmed. Never fails the order itself. */
+function announceNewOrder(req, order) {
+    try {
+        const io = req.app.get('io');
+        if (io) io.to('admins').emit('order:new', { id: String(order._id) });
+    } catch (err) {
+        console.error('[ORDER] admin alert failed:', err.message);
+    }
+}
+
+module.exports = { OrderError, priceOrder, deductStock, restoreStock, markPaid, announceNewOrder, adjustItemsStock, refundOnline };

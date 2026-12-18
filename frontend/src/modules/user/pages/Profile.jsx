@@ -43,6 +43,9 @@ import autoTable from 'jspdf-autotable';
 import { generateInvoice } from '../../../utils/invoiceGenerator';
 import hgLogoPremium from '../assets/logo_final.jpg';
 
+// Order lines keep the product's id in "id"; "_id" is only the line's own id
+const itemProductId = (item) => String(item.productId || item.id || item._id);
+
 const ReturnActionModal = ({ isOpen, onClose, type, order, onSuccess, userReviews = [] }) => {
     const { showNotification } = useShop();
     const [selectedItems, setSelectedItems] = useState([]);
@@ -164,7 +167,7 @@ const ReturnActionModal = ({ isOpen, onClose, type, order, onSuccess, userReview
                         </h4>
                         <div className="space-y-3">
                             {order.items.map((item) => {
-                                const isReviewed = userReviews.some(r => r.productId === (item.productId || item._id || item.id));
+                                const isReviewed = userReviews.some(r => String(r.productId) === itemProductId(item));
                                 return (
                                     <div
                                         key={item.id}
@@ -341,7 +344,7 @@ const OrderCard = ({ order, isExpanded, onToggle, returnRequest: initialReturnRe
     const subtotal = order.items?.reduce((acc, i) => acc + (i.price * i.quantity), 0) || 0;
     const shipping = (order.total || 0) - subtotal;
 
-    const getItemReview = (item) => userReviews.find(r => String(r.productId) === String(item.productId || item._id || item.id));
+    const getItemReview = (item) => userReviews.find(r => String(r.productId) === itemProductId(item));
     const isItemReviewed = (item) => !!getItemReview(item);
 
     // Check if order is fully returnable
@@ -432,7 +435,7 @@ const OrderCard = ({ order, isExpanded, onToggle, returnRequest: initialReturnRe
                             className="bg-white relative z-10 w-full max-w-lg rounded-[2.5rem] overflow-y-auto max-h-[90vh] custom-scrollbar"
                         >
                             <ReviewForm
-                                productId={activeReviewItem.productId || activeReviewItem._id || activeReviewItem.id}
+                                productId={itemProductId(activeReviewItem)}
                                 productName={activeReviewItem.name}
                                 onClose={() => setActiveReviewItem(null)}
                             />

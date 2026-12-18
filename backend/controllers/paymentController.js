@@ -3,7 +3,7 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
 const crypto = require('crypto');
 const Order = require('../models/Order');
-const { markPaid, restoreStock } = require('../utils/orderService');
+const { markPaid, restoreStock, announceNewOrder } = require('../utils/orderService');
 
 const hmac = (secret, body) => crypto.createHmac('sha256', secret).update(body).digest('hex');
 
@@ -33,6 +33,7 @@ exports.verifyPayment = async (req, res) => {
         if (!order) return res.status(404).json({ success: false, message: 'Order not found for this payment' });
 
         const paid = await markPaid(order, razorpay_payment_id);
+        announceNewOrder(req, paid);
         res.status(200).json({ success: true, message: 'Payment verified successfully', order: paid });
     } catch (error) {
         console.error('Payment Verification Error:', error);
@@ -81,8 +82,10 @@ exports.webhook = async (req, res) => {
             const order = await Order.findOne({ razorpayOrderId: payment.order_id });
             if (order && event === 'payment.captured') {
                 // Amount must match what we asked Razorpay to collect
-                if (payment.amount === Math.round(order.total * 100)) await markPaid(order, payment.id);
-                else console.error(`[WEBHOOK] amount mismatch for ${order.orderId}`);
+                if (payment.amount === Math.round(order.total * 100)) {
+                    await markPaid(order, payment.id);
+                    announceNewOrder(req, order);
+                } else console.error(`[WEBHOOK] amount mismatch for ${order.orderId}`);
             }
         }
         res.status(200).json({ received: true });

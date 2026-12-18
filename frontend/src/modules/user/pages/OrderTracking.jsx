@@ -15,17 +15,20 @@ import {
     HelpCircle,
     ShoppingBag,
     Phone,
+    Star,
     Image as ImageIcon,
     XCircle
 } from 'lucide-react';
 import api from '../../../utils/api';
 import { getPhoneNumber, telLink } from '../../../utils/contact';
 import { motion, AnimatePresence } from 'framer-motion';
+import ReviewForm from '../components/ReviewForm';
 
 const OrderTracking = () => {
     const { orderId, view } = useParams();
-    const { orders, settings } = useShop();
+    const { orders, settings, userReviews } = useShop();
     const navigate = useNavigate();
+    const [reviewItem, setReviewItem] = React.useState(null);
     const [returnRequest, setReturnRequest] = React.useState(null);
     const [loadingReturn, setLoadingReturn] = React.useState(view === 'return');
 
@@ -104,6 +107,15 @@ const OrderTracking = () => {
     const expectedArrival = order.estimatedDelivery
         ? new Date(order.estimatedDelivery).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
         : 'will be shared once the order is dispatched';
+
+    const isDelivered = order.status === 'Delivered';
+    const deliveredAt = order.deliveredAt || historyAt('Delivered');
+    const deliveredOn = deliveredAt
+        ? new Date(deliveredAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+        : '';
+    // "id" is the product's id; "_id" is only the order line's own id
+    const itemProductId = (item) => String(item.productId || item.id || item._id);
+    const getItemReview = (item) => (userReviews || []).find((r) => String(r.productId) === itemProductId(item));
 
     const isCancelled = order.status === 'Cancelled';
     const currentStatus = isCancelled
@@ -275,7 +287,7 @@ const OrderTracking = () => {
                             <h2 className="text-2xl md:text-4xl font-serif text-black tracking-tight mb-1 italic">
                                 {currentStatus.status}
                             </h2>
-                            <p className="text-zinc-400 font-serif italic text-xs md:text-sm">Expected arrival: {expectedArrival}</p>
+                            <p className="text-zinc-400 font-serif italic text-xs md:text-sm">{isDelivered ? `Delivered${deliveredOn ? ` on ${deliveredOn}` : ''}` : `Expected arrival: ${expectedArrival}`}</p>
                         </div>
                         <div className="flex-shrink-0">
                             <div className="w-16 h-16 md:w-24 md:h-24 bg-black rounded-full flex items-center justify-center text-white shadow-xl relative">
@@ -351,6 +363,20 @@ const OrderTracking = () => {
                                             <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest mt-0.5">Qty: {item.quantity || 1}</p>
                                             <p className="text-xs font-bold text-black mt-1">₹{(item.price || 0).toLocaleString()}</p>
                                         </div>
+                                        {isDelivered && (getItemReview(item) ? (
+                                            <span className="flex-shrink-0 flex items-center gap-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-full px-3 py-2">
+                                                <Check className="w-3 h-3" />
+                                                {getItemReview(item).status === 'Approved' ? 'Review published' : 'Review submitted'}
+                                            </span>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => setReviewItem(item)}
+                                                className="flex-shrink-0 flex items-center gap-1.5 text-[10px] font-bold text-white bg-[#8B4356] hover:bg-black rounded-full px-4 py-2 transition-colors"
+                                            >
+                                                <Star className="w-3 h-3" /> Write a Review
+                                            </button>
+                                        ))}
                                     </div>
                                 ))}
                             </div>
@@ -369,7 +395,7 @@ const OrderTracking = () => {
                                 <MapPin className="w-6 h-6 text-zinc-500 mb-4" />
                                 <h4 className="text-[9px] font-bold uppercase tracking-[0.4em] mb-3 text-zinc-500">Destination Point</h4>
                                 <p className="text-xs md:text-sm font-serif italic text-zinc-300 leading-relaxed">
-                                    {orderAddress.flatNo}, {orderAddress.area}<br />
+                                    {[orderAddress.houseNo || orderAddress.flatNo, orderAddress.area].filter(Boolean).join(', ')}<br />
                                     {orderAddress.city}, {orderAddress.state}<br />
                                     {orderAddress.pincode}
                                 </p>
@@ -396,13 +422,26 @@ const OrderTracking = () => {
                         <div className="p-4 text-center">
                             <Calendar className="w-4 h-4 text-zinc-200 mx-auto mb-2" />
                             <p className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest leading-loose">
-                                Expected delivery<br />
-                                <span className="text-black font-serif italic">{expectedArrival}</span>
+                                {isDelivered && deliveredOn ? 'Delivered on' : 'Expected delivery'}<br />
+                                <span className="text-black font-serif italic">{isDelivered && deliveredOn ? deliveredOn : expectedArrival}</span>
                             </p>
                         </div>
                     </div>
                 </div>
             </div>
+
+            {reviewItem && (
+                <div className="fixed inset-0 z-[250] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-black/70" onClick={() => setReviewItem(null)}></div>
+                    <div data-lenis-prevent className="bg-white relative z-10 w-full max-w-lg rounded-3xl overflow-y-auto max-h-[90vh]">
+                        <ReviewForm
+                            productId={itemProductId(reviewItem)}
+                            productName={reviewItem.name}
+                            onClose={() => setReviewItem(null)}
+                        />
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

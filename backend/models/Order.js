@@ -31,6 +31,8 @@ const orderSchema = new mongoose.Schema({
     razorpayOrderId: { type: String, index: true },
     razorpayPaymentId: { type: String },
     stockDeducted: { type: Boolean, default: false },
+    // false = confirmed order the admin has not looked at yet (sidebar badge). Unset on older and unpaid orders.
+    adminSeen: { type: Boolean },
     // Manual shipment: admin books the courier outside the system and records the details here
     courierName: { type: String },
     trackingId: { type: String },

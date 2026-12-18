@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import api from '../utils/api';
 import { useAuth } from './AuthContext';
 import { mergeHomepageSections } from '../modules/user/data/homepageSectionDefaults';
@@ -248,8 +248,9 @@ export const ShopProvider = ({ children }) => {
         setWishlist((prev) => prev.filter(item => item.id !== productId && item._id !== productId));
     };
 
+    // Accepts plain text or { message, type: 'success' | 'error' }
     const showNotification = (msg) => {
-        setNotification(msg);
+        setNotification(typeof msg === 'object' && msg !== null ? msg : { message: msg });
         setTimeout(() => setNotification(null), 3000);
     };
 
@@ -602,9 +603,11 @@ export const ShopProvider = ({ children }) => {
                 <div className="fixed bottom-10 left-1/2 transform -translate-x-1/2 z-[100] animate-in fade-in slide-in-from-bottom-5 duration-300">
                     <div className="bg-[#3E2723] text-white px-6 py-3 rounded-full shadow-xl flex items-center gap-3 min-w-[300px] justify-center">
                         <div className="bg-white/20 p-1 rounded-full">
-                            <Check className="w-4 h-4 text-white" />
+                            {notification.type === 'error'
+                                ? <X className="w-4 h-4 text-white" />
+                                : <Check className="w-4 h-4 text-white" />}
                         </div>
-                        <span className="font-medium text-sm tracking-wide">{notification}</span>
+                        <span className="font-medium text-sm tracking-wide">{notification.message}</span>
                     </div>
                 </div>
             )}

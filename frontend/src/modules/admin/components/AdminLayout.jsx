@@ -16,6 +16,12 @@ import logo from '../../user/assets/logo_final.jpg';
 import logoName from '../../user/assets/logo_final.jpg';
 import '../admin.css';
 
+// Orders already announced on this browser, so a page reload does not repeat the alert
+const ALERTED_ORDERS_KEY = 'hg_admin_alerted_orders';
+const readAlertedOrders = () => {
+    try { return JSON.parse(localStorage.getItem(ALERTED_ORDERS_KEY)) || []; } catch (_) { return []; }
+};
+
 const AdminLayout = ({ children }) => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 1024);
     const [vcPendingCount, setVcPendingCount] = useState(0);
@@ -23,7 +29,9 @@ const AdminLayout = ({ children }) => {
     const [ringMuted, setRingMuted] = useState(() => isAdminRingMuted());
     const location = useLocation();
     const navigate = useNavigate();
-    const { orders } = useShop();
+    const { orders, refreshOrders } = useShop();
+    const [newOrders, setNewOrders] = useState([]);   // confirmed orders nobody has opened yet
+    const [orderAlert, setOrderAlert] = useState(null);
 
     const allOrders = orders || [];
     const getCount = (status) => allOrders.filter(o => o.status?.toLowerCase() === status.toLowerCase()).length;
@@ -109,6 +117,53 @@ const AdminLayout = ({ children }) => {
         };
     }, []);
 
+    // New orders: the socket makes it instant, the 20s check covers a dropped connection
+    const refreshOrdersRef = useRef(refreshOrders);
+    useEffect(() => { refreshOrdersRef.current = refreshOrders; }, [refreshOrders]);
+
+    useEffect(() => {
+        let alive = true;
+        const checkNewOrders = async () => {
+            try {
+                const { data } = await api.get('/orders/admin/new');
+                if (!alive || !Array.isArray(data)) return;
+                setNewOrders(data);
+                const alerted = readAlertedOrders();
+                const fresh = data.filter((o) => !alerted.includes(o.id));
+                if (fresh.length === 0) return;
+                try {
+                    localStorage.setItem(ALERTED_ORDERS_KEY, JSON.stringify([...fresh.map((o) => o.id), ...alerted].slice(0, 200)));
+                } catch (_) { /* ignore */ }
+                setOrderAlert((prev) => ({ ...fresh[0], count: fresh.length + (prev?.count || 0) }));
+                playAdminIncomingRing(); // silent when the bell is muted
+                refreshOrdersRef.current?.();
+            } catch (_) {
+                /* ignore, next check retries */
+            }
+        };
+        checkNewOrders();
+        const id = setInterval(checkNewOrders, 20000);
+        let socket;
+        try {
+            socket = getSocket();
+            socket.on('order:new', checkNewOrders);
+        } catch (_) { /* not logged in yet */ }
+        return () => {
+            alive = false;
+            clearInterval(id);
+            socket?.off('order:new', checkNewOrders);
+        };
+    }, []);
+
+    // Opening the orders section clears the badge
+    const onOrdersPage = /^\/admin\/orders(\/|$)/.test(location.pathname);
+    useEffect(() => {
+        if (!onOrdersPage || newOrders.length === 0) return;
+        api.patch('/orders/admin/seen', { ids: newOrders.map((o) => o.id) })
+            .then(() => setNewOrders([]))
+            .catch(() => { /* badge stays, next check retries */ });
+    }, [onOrdersPage, newOrders]);
+
     const menuItems = [
         { name: 'Dashboard', icon: LayoutDashboard, path: '/admin' },
         {
@@ -137,8 +192,9 @@ const AdminLayout = ({ children }) => {
             name: 'Orders',
             icon: ShoppingCart,
             path: '/admin/orders',
+            badge: newOrders.length,
             subItems: [
-                { name: `All Orders (${allOrders.length})`, path: '/admin/orders?status=all', icon: ShoppingCart },
+                { name: `All Orders (${allOrders.length})`, path: '/admin/orders?status=all', icon: ShoppingCart, badge: newOrders.length },
                 { name: `Pending (${getCount('Pending')})`, path: '/admin/orders?status=pending', icon: Clock },
                 { name: `Processing (${getCount('Processing')})`, path: '/admin/orders?status=processing', icon: ClipboardList },
                 { name: `Shipped (${getCount('Shipped')})`, path: '/admin/orders?status=shipped', icon: Truck },
@@ -374,6 +430,11 @@ const AdminLayout = ({ children }) => {
                                                     >
                                                         <subItem.icon className="w-3 h-3" />
                                                         <span className="text-[12.5px] font-medium">{subItem.name}</span>
+                                                        {subItem.badge > 0 && (
+                                                            <span className="ml-auto shrink-0 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center">
+                                                                {subItem.badge > 9 ? '9+' : subItem.badge}
+                                                            </span>
+                                                        )}
                                                     </button>
                                                 )
                                             })}
@@ -417,7 +478,7 @@ const AdminLayout = ({ children }) => {
                         <button
                             type="button"
                             onClick={toggleRingMuted}
-                            title={ringMuted ? 'Video call ring is muted — click to unmute' : 'Mute video call ring'}
+                            title={ringMuted ? 'Video call and new order sound is muted — click to unmute' : 'Mute video call and new order sound'}
                             className={`p-2 rounded-full transition-all border ${ringMuted ? 'bg-gray-100 border-gray-200 text-gray-400' : 'border-transparent text-[#C5A059] hover:bg-gray-50'}`}
                         >
                             {ringMuted ? <BellOff className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
@@ -488,6 +549,39 @@ const AdminLayout = ({ children }) => {
                                     stopRinging();
                                     setIncomingAlert(null);
                                 }}
+                                className="px-3 py-2 rounded-full border border-white/20 text-xs"
+                            >
+                                Dismiss
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {orderAlert && (
+                    <div role="alert" className="sticky top-14 z-30 mx-3 lg:mx-5 mt-3 rounded-xl border border-[#C5A059] bg-black text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+                        <div>
+                            <p className="text-xs uppercase tracking-widest text-[#C5A059] font-bold">
+                                {orderAlert.count > 1 ? `${orderAlert.count} new orders` : 'New order received'}
+                            </p>
+                            <p className="text-sm mt-0.5">
+                                {orderAlert.count > 1 ? 'Latest: ' : ''}{orderAlert.name} · ₹{Number(orderAlert.total || 0).toLocaleString('en-IN')} · {orderAlert.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Paid online'}
+                            </p>
+                        </div>
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const { count, orderId } = orderAlert;
+                                    setOrderAlert(null);
+                                    navigate(count > 1 ? '/admin/orders?status=all' : `/admin/orders/${orderId}`);
+                                }}
+                                className="px-4 py-2 rounded-full bg-[#C5A059] text-black text-xs font-bold"
+                            >
+                                {orderAlert.count > 1 ? 'View orders' : 'View order'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setOrderAlert(null)}
                                 className="px-3 py-2 rounded-full border border-white/20 text-xs"
                             >
                                 Dismiss

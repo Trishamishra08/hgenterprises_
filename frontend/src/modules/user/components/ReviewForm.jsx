@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Star, Upload, X, Check } from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../../../utils/api';
 
 import { useShop } from '../../../context/ShopContext';
@@ -10,21 +11,31 @@ const ReviewForm = ({ productId, productName, onClose }) => {
     const [comment, setComment] = useState('');
     const [images, setImages] = useState([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isUploading, setIsUploading] = useState(false);
     const [submitted, setSubmitted] = useState(false);
 
     const handleImageUpload = async (e) => {
-        const files = Array.from(e.target.files);
-        const formData = new FormData();
-        files.forEach(file => formData.append('image', file));
+        const files = Array.from(e.target.files).slice(0, 3 - images.length);
+        e.target.value = ''; // lets the same photo be picked again
+        if (files.length === 0) return;
 
+        setIsUploading(true);
         try {
-            // Reusing the banner upload route for now as it's already set up for Cloudinary
-            const res = await api.post('/banners/upload', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            });
-            setImages(prev => [...prev, res.data.imageUrl]);
+            // Customer photo upload (one file per request); the banner upload is admin only
+            const urls = await Promise.all(files.map(async (file) => {
+                const formData = new FormData();
+                formData.append('image', file);
+                const res = await api.post('/returns/upload', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                });
+                return res.data.imageUrl;
+            }));
+            setImages(prev => [...prev, ...urls]);
         } catch (error) {
             console.error("Upload failed", error);
+            toast.error('Could not upload the photo. Please try again.');
+        } finally {
+            setIsUploading(false);
         }
     };
 
@@ -43,7 +54,7 @@ const ReviewForm = ({ productId, productName, onClose }) => {
             setTimeout(() => onClose(), 2000);
         } catch (error) {
             console.error("Failed to submit review", error.response?.data || error);
-            alert(error.response?.data?.message || "Failed to submit review");
+            toast.error(error.response?.data?.message || "Failed to submit review");
         } finally {
             setIsSubmitting(false);
         }
@@ -110,6 +121,7 @@ const ReviewForm = ({ productId, productName, onClose }) => {
                             <div key={i} className="w-16 h-16 rounded-xl border border-gray-100 overflow-hidden relative group">
                                 <img src={img} className="w-full h-full object-cover" alt="" />
                                 <button
+                                    type="button"
                                     onClick={() => setImages(images.filter((_, idx) => idx !== i))}
                                     className="absolute inset-0 bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                                 >
@@ -120,18 +132,18 @@ const ReviewForm = ({ productId, productName, onClose }) => {
                         {images.length < 3 && (
                             <label className="w-16 h-16 rounded-xl border-2 border-dashed border-gray-100 bg-gray-50 flex flex-col items-center justify-center cursor-pointer hover:border-primary/30 transition-all">
                                 <Upload size={16} className="text-gray-300" />
-                                <input type="file" multiple accept="image/*" onChange={handleImageUpload} className="hidden" />
+                                <input type="file" multiple accept="image/*" onChange={handleImageUpload} disabled={isUploading} className="hidden" />
                             </label>
                         )}
                     </div>
                 </div>
 
                 <button
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isUploading}
                     type="submit"
                     className="w-full bg-[#8B4356] text-white py-4 rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-[#8B4356]/20 hover:bg-black transition-all disabled:opacity-50 mt-4"
                 >
-                    {isSubmitting ? 'Submitting Testimony...' : 'Post Quality Review'}
+                    {isUploading ? 'Uploading photo...' : isSubmitting ? 'Submitting Testimony...' : 'Post Quality Review'}
                 </button>
             </form>
         </div>

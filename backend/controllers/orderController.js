@@ -3,7 +3,7 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
 const Razorpay = require('razorpay');
 const Order = require('../models/Order');
-const { OrderError, priceOrder, deductStock, restoreStock, refundOnline } = require('../utils/orderService');
+const { OrderError, priceOrder, deductStock, restoreStock, refundOnline, announceNewOrder } = require('../utils/orderService');
 const { notifyUser } = require('../utils/notify');
 
 const getRazorpay = () => new Razorpay({
@@ -48,12 +48,14 @@ exports.createOrder = async (req, res) => {
             address: orderAddress,
             paymentMethod: method,
             paymentStatus: 'Pending',
+            ...(method === 'cod' ? { adminSeen: false } : {}), // online orders count as new once paid
             status: method === 'cod' ? 'Processing' : 'Pending',
             statusHistory: [{ status: method === 'cod' ? 'Processing' : 'Pending', note: method === 'cod' ? 'Order placed (Cash on Delivery)' : 'Order placed, awaiting online payment' }],
         });
 
         if (method === 'cod') {
             await deductStock(order._id);
+            announceNewOrder(req, order);
             return res.status(201).json({ message: 'Order placed successfully', order: await Order.findById(order._id) });
         }
 
@@ -98,6 +100,39 @@ exports.getAllOrders = async (req, res) => {
     } catch (error) {
         console.error('[ADMIN ORDER FETCH ERROR]', error);
         res.status(500).json({ message: 'Failed to fetch orders', error: error.message });
+    }
+};
+
+// Confirmed orders no admin has looked at yet (sidebar badge + alert)
+exports.getNewOrders = async (req, res) => {
+    try {
+        const orders = await Order.find({ adminSeen: false, status: { $ne: 'Cancelled' } })
+            .select('orderId total paymentMethod address.name createdAt')
+            .sort({ createdAt: -1 })
+            .limit(100)
+            .lean();
+        res.status(200).json(orders.map((o) => ({
+            id: String(o._id),
+            orderId: o.orderId,
+            total: o.total,
+            paymentMethod: o.paymentMethod,
+            name: o.address?.name || 'Customer',
+        })));
+    } catch (error) {
+        res.status(500).json({ message: 'Failed to fetch new orders', error: error.message });
+    }
+};
+
+// Only the given ids are marked, so an order that arrives meanwhile is never missed
+exports.markOrdersSeen = async (req, res) => {
+    try {
+        const ids = (Array.isArray(req.body?.ids) ? req.body.ids : [])
+            .filter((id) => typeof id === 'string' && /^[a-f\d]{24}$/i.test(id))
+            .slice(0, 100);
+        if (ids.length) await Order.updateMany({ _id: { $in: ids } }, { adminSeen: true }, { timestamps: false });
+        res.status(200).json({ success: true });
+    } catch (error) {
+        res.status(500).json({ message: 'Failed to update orders', error: error.message });
     }
 };
 

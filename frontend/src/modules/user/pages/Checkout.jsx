@@ -452,8 +452,8 @@ const Checkout = () => {
                                                 {selectedId === (addr._id || addr.id) && <div className="bg-black text-white rounded-full p-0.5"><Check className="w-3 h-3" /></div>}
                                             </div>
                                             <p className="font-bold text-black text-sm mb-1">{addr.name}</p>
-                                            <p className="text-xs text-gray-500 leading-relaxed font-serif">{addr.houseNo || addr.flatNo}, {addr.area}, {addr.city}</p>
-                                            <p className="text-xs text-gray-500 font-serif">{addr.pincode}</p>
+                                            <p className="text-xs text-gray-500 leading-relaxed font-serif lining-nums">{addr.houseNo || addr.flatNo}, {addr.area}, {addr.city}</p>
+                                            <p className="text-xs text-gray-500 font-serif lining-nums">{addr.pincode}</p>
                                         </div>
                                     ))}
                                     <div
@@ -529,7 +529,7 @@ const Checkout = () => {
                                     name="houseNo"
                                     value={formData.houseNo}
                                     onChange={handleInputChange}
-                                    className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-sm bg-white font-serif italic"
+                                    className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-sm bg-white"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -540,7 +540,7 @@ const Checkout = () => {
                                     name="area"
                                     value={formData.area}
                                     onChange={handleInputChange}
-                                    className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-sm bg-white font-serif italic"
+                                    className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-sm bg-white"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -550,7 +550,7 @@ const Checkout = () => {
                                     name="landmark"
                                     value={formData.landmark}
                                     onChange={handleInputChange}
-                                    className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-sm bg-white font-serif italic"
+                                    className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-sm bg-white"
                                 />
                             </div>
 
@@ -562,7 +562,7 @@ const Checkout = () => {
                                     name="city"
                                     value={formData.city}
                                     onChange={handleInputChange}
-                                    className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-sm bg-white font-serif italic"
+                                    className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-sm bg-white"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -573,7 +573,7 @@ const Checkout = () => {
                                     name="state"
                                     value={formData.state}
                                     onChange={handleInputChange}
-                                    className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-sm bg-white font-serif italic"
+                                    className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-sm bg-white"
                                 />
                             </div>
                             <div className="md:col-span-2 space-y-1">
@@ -584,7 +584,7 @@ const Checkout = () => {
                                     name="pincode"
                                     value={formData.pincode}
                                     onChange={handleInputChange}
-                                    className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-sm bg-white font-serif italic"
+                                    className="w-full border border-gray-200 rounded-lg px-4 py-2 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-sm bg-white"
                                 />
                             </div>
                             {(addressSelection === 'new' || addresses.length === 0) && (
@@ -695,7 +695,7 @@ const Checkout = () => {
                                     </div>
                                     <div className="flex-1">
                                         <p className="text-sm font-bold text-black line-clamp-2 font-display uppercase tracking-wide text-[11px]">{item.name}</p>
-                                        <p className="text-xs text-gray-500 mt-1 font-serif">Qty: {item.quantity || 1}</p>
+                                        <p className="text-xs text-gray-500 mt-1 font-serif lining-nums">Qty: {item.quantity || 1}</p>
                                         <p className="text-sm font-bold text-black mt-1">₹{(item.price * (item.quantity || 1)).toLocaleString()}</p>
                                     </div>
                                 </div>
@@ -752,7 +752,7 @@ const Checkout = () => {
                                 </span>
                             </div>
                             <div className="flex justify-between items-center text-gray-400">
-                                <span className="font-serif">GST ({settings?.gstPercentage || 18}% Included)</span>
+                                <span className="font-serif lining-nums">GST ({settings?.gstPercentage || 18}% Included)</span>
                                 <span className="font-sans font-bold">₹{gstAmount.toLocaleString()}</span>
                             </div>
                             {appliedCoupon && (

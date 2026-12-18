@@ -11,6 +11,8 @@ router.post('/place', authMiddleware, orderController.createOrder);
 
 // Admin routes
 router.get('/admin/all', authMiddleware, adminMiddleware, orderController.getAllOrders);
+router.get('/admin/new', authMiddleware, adminMiddleware, orderController.getNewOrders);
+router.patch('/admin/seen', authMiddleware, adminMiddleware, orderController.markOrdersSeen);
 router.patch('/:id/status', authMiddleware, adminMiddleware, orderController.updateOrderStatus);
 
 module.exports = router;
