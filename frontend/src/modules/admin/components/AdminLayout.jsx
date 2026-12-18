@@ -355,7 +355,7 @@ const AdminLayout = ({ children }) => {
                             <img src={logoName} alt="HG" className="h-10 w-auto object-contain mix-blend-screen" />
                             <div className="flex flex-col">
                                 <span className="font-semibold text-[14px] tracking-wide text-white leading-none">HG Enterprises</span>
-                                <span className="text-[11px] text-white/50 font-medium mt-1">Admin Portal</span>
+                                <span className="text-[11px] text-white/70 font-medium mt-1">Admin Portal</span>
                             </div>
                         </div>
                     ) : (
@@ -388,7 +388,7 @@ const AdminLayout = ({ children }) => {
                                         onClick={() => handleMenuClick(item)}
                                         className={`relative flex items-center gap-3 px-4 py-2.5 transition-all w-full text-left rounded-md group ${isActive
                                             ? 'bg-white/10 text-gold border-r-2 border-gold'
-                                            : 'text-white/50 hover:bg-white/5 hover:text-white'
+                                            : 'text-white/85 hover:bg-white/10 hover:text-white'
                                             }`}
                                     >
                                         <item.icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-gold' : 'group-hover:text-gold transition-colors'}`} />
@@ -402,7 +402,7 @@ const AdminLayout = ({ children }) => {
                                                 )}
                                                 {item.subItems && (
                                                     <div className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}>
-                                                        <ChevronDown className="w-3 h-3 text-white/30" />
+                                                        <ChevronDown className="w-3 h-3 text-white/60" />
                                                     </div>
                                                 )}
                                             </>
@@ -426,7 +426,7 @@ const AdminLayout = ({ children }) => {
                                                         onClick={() => navigate(subItem.path)}
                                                         className={`flex items-center gap-3 pl-11 pr-4 py-2 w-full text-left transition-all ${isSubActive
                                                             ? 'text-gold bg-white/5'
-                                                            : 'text-white/40 hover:text-gold hover:bg-white/5'
+                                                            : 'text-white/75 hover:text-gold hover:bg-white/5'
                                                             }`}
                                                     >
                                                         <subItem.icon className="w-3 h-3" />
@@ -451,7 +451,7 @@ const AdminLayout = ({ children }) => {
                 <div className="p-4 border-t border-white/10 shrink-0 bg-black">
                     <button
                         onClick={handleLogout}
-                        className="flex items-center gap-4 text-white/30 hover:text-red-400 transition-colors w-full px-4 py-2"
+                        className="flex items-center gap-4 text-white/75 hover:text-red-400 transition-colors w-full px-4 py-2"
                     >
                         <LogOut className="w-4 h-4" />
                         {(isSidebarOpen || window.innerWidth <= 1024) && <span className="text-[13px] font-medium">Logout</span>}
