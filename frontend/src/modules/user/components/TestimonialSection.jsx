@@ -2,9 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import api from '../../../utils/api';
+import bridalImg from '../assets/bridal.png';
+import proposalImg from '../assets/proposal_banner.png';
+import giftWifeImg from '../assets/gift_wife_silver.png';
+import trendingHeritageImg from '../assets/trending_heritage.png';
+import navGiftCoupleImg from '../assets/nav_gift_couple.png';
+import catRingsRubyImg from '../assets/cat_rings_ruby.jpg';
 
-// From this many cards one row is wider than the screen, so it can scroll in a loop without visible repeats
-const LOOP_FROM = 7;
+// Pictures for testimonials added without a photo (the sample entries use these too)
+const FALLBACK_IMAGES = [proposalImg, bridalImg, navGiftCoupleImg, giftWifeImg, catRingsRubyImg, trendingHeritageImg];
+
+// With fewer cards a scrolling row would show the same card side by side, so they are shown still
+const SCROLL_FROM = 3;
+// Cards in one half of the scrolling row: enough to fill a wide screen
+const MIN_ROW = 8;
 
 const ROTATIONS = [-4, 3, -2.5, 4, -3, 2, -1.5, 3.5];
 const DEPT_LABEL = { jewellery: 'Jewellery', machines: 'Machines', tools: 'Tools' };
@@ -73,10 +84,10 @@ const PolaroidCard = ({ item }) => {
     return body;
 };
 
-const mapTestimonialToCard = (t) => ({
+const mapTestimonialToCard = (t, i) => ({
     id: `testimonial-${t._id}`,
     name: t.name,
-    image: t.image || '',
+    image: t.image || FALLBACK_IMAGES[i % FALLBACK_IMAGES.length],
     text: t.text,
     department: t.department || null,
 });
@@ -101,7 +112,9 @@ const TestimonialSection = () => {
     // Feedback from every department; tabs appear once reviews exist for more than one
     const departments = ['jewellery', 'machines', 'tools'].filter((d) => cards.some((c) => c.department === d));
     const shown = dept === 'all' ? cards : cards.filter((c) => c.department === dept);
-    const loops = shown.length >= LOOP_FROM;
+    const loops = shown.length >= SCROLL_FROM;
+    // One half of the loop; the track holds it twice so the scroll joins up seamlessly
+    const half = loops ? Array.from({ length: Math.ceil(MIN_ROW / shown.length) }, () => shown).flat() : shown;
 
     if (cards.length === 0) return null;
 
@@ -153,7 +166,7 @@ const TestimonialSection = () => {
                     {loops ? (
                         <div className="testimonial-autoscroll-viewport">
                             <div className="testimonial-autoscroll-track">
-                                {[...shown, ...shown].map((item, index) => (
+                                {[...half, ...half].map((item, index) => (
                                     <PolaroidCard key={`${item.id}-${index}`} item={item} />
                                 ))}
                             </div>
