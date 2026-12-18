@@ -73,23 +73,6 @@ const PolaroidCard = ({ item }) => {
     return body;
 };
 
-const mapReviewToCard = (review) => {
-    const product = review.productId || {};
-    const productId = product._id || product.id || null;
-    const productImage = product.image;
-    const reviewImage = Array.isArray(review.images) && review.images[0] ? review.images[0] : null;
-
-    return {
-        id: `review-${review._id}`,
-        name: review.userId?.name || 'Verified Buyer',
-        image: reviewImage || productImage || '',
-        text: review.comment,
-        productId: productId ? String(productId) : null,
-        productName: product.name || null,
-        department: product.department || null,
-    };
-};
-
 const mapTestimonialToCard = (t) => ({
     id: `testimonial-${t._id}`,
     name: t.name,
@@ -105,16 +88,12 @@ const TestimonialSection = () => {
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            // Approved product reviews + testimonials added in Admin → Testimonials
-            const [reviews, testimonials] = await Promise.all([
-                api.get('/products/reviews/featured?limit=24').then((r) => r.data).catch(() => []),
-                api.get('/testimonials').then((r) => r.data).catch(() => []),
-            ]);
+            // Only testimonials added in Admin → Testimonials; product reviews stay on the product pages
+            const data = await api.get('/testimonials').then((r) => r.data).catch(() => []);
             if (cancelled) return;
-            setCards([
-                ...(Array.isArray(reviews) ? reviews : []).filter((r) => r?.comment).map(mapReviewToCard),
-                ...(Array.isArray(testimonials) ? testimonials : []).map(mapTestimonialToCard),
-            ].map((card, i) => ({ ...card, rotate: ROTATIONS[i % ROTATIONS.length] })));
+            setCards((Array.isArray(data) ? data : [])
+                .map(mapTestimonialToCard)
+                .map((card, i) => ({ ...card, rotate: ROTATIONS[i % ROTATIONS.length] })));
         })();
         return () => { cancelled = true; };
     }, []);

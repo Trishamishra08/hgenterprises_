@@ -67,7 +67,7 @@ const ReviewForm = ({ productId, productName, onClose }) => {
                     <Check className="text-emerald-600" size={32} />
                 </div>
                 <h3 className="font-semibold text-black text-lg">Review submitted</h3>
-                <p className="text-sm text-gray-500 mt-2">Thank you for sharing your feedback. Once approved, it will appear on the product page and home testimonials.</p>
+                <p className="text-sm text-gray-500 mt-2">Thank you for sharing your feedback. Once approved, it will appear on the product page.</p>
             </div>
         );
     }

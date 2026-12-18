@@ -1968,7 +1968,7 @@ const ProductDetails = () => {
                                                         <form onSubmit={handleAddReview} className="space-y-4">
                                                             <h4 className="text-[10px] font-black uppercase tracking-widest text-[#8B4356]">Submit Your Testimony</h4>
                                                             <p className="text-[10px] text-zinc-500 leading-relaxed">
-                                                                Reviews are available after your order is delivered. Approved reviews also appear on the home testimonials.
+                                                                Reviews are available after your order is delivered. Approved reviews appear on this page.
                                                             </p>
 
                                                             <div>

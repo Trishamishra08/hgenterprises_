@@ -9,12 +9,12 @@ const DEPARTMENTS = [
 
 /**
  * Admin → Testimonials: customer feedback for the home page "Customer Testimonials" section.
- * Approved product reviews (Admin → Reviews) appear there automatically.
+ * Product reviews (Admin → Reviews) are shown on the product pages, not here.
  */
 const TestimonialManagement = () => (
     <ContentCrudPage
         title="Testimonials"
-        description="Customer feedback shown on the home page. Approved product reviews are added there automatically. Entries marked “Sample” are examples and start hidden: replace the name and text with a real customer's words, then show them."
+        description="Customer feedback shown in the home page “Customer Testimonials” section. Only entries switched on here are shown (product reviews appear on the product pages). Entries marked “Sample” are examples and start hidden: replace the name and text with a real customer's words, then show them."
         endpoint="/testimonials"
         publicLink="/"
         searchKeys={['name', 'text']}
