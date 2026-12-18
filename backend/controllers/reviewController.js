@@ -28,7 +28,9 @@ exports.addReview = async (req, res) => {
         const order = await findDeliveredOrderForProduct(userId, productId);
         if (!order) {
             return res.status(403).json({
-                message: 'You can review this product only after it has been delivered',
+                message: req.user.role === 'admin'
+                    ? 'You are logged in as admin. Please log in with the customer account that placed this order to write a review.'
+                    : 'You can review this product only after it has been delivered',
             });
         }
 

@@ -62,22 +62,22 @@ const ReviewForm = ({ productId, productName, onClose }) => {
 
     if (submitted) {
         return (
-            <div className="p-8 text-center animate-in fade-in zoom-in duration-300">
+            <div className="p-8 text-center font-body animate-in fade-in zoom-in duration-300">
                 <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Check className="text-emerald-600" size={32} />
                 </div>
-                <h3 className="font-black text-primary text-lg uppercase tracking-tight">Review Submitted!</h3>
+                <h3 className="font-semibold text-black text-lg">Review submitted</h3>
                 <p className="text-sm text-gray-500 mt-2">Thank you for sharing your feedback. Once approved, it will appear on the product page and home testimonials.</p>
             </div>
         );
     }
 
     return (
-        <div className="p-6 pb-12">
+        <div className="p-6 font-body">
             <div className="flex justify-between items-center mb-6">
                 <div>
-                    <h3 className="text-lg font-black text-primary uppercase tracking-tight">Rate your experience</h3>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">{productName}</p>
+                    <h3 className="text-lg font-semibold text-black">Rate your experience</h3>
+                    <p className="text-sm text-gray-500 mt-1">{productName}</p>
                 </div>
                 <button onClick={onClose} className="text-gray-400 hover:text-primary"><X size={20} /></button>
             </div>
@@ -103,19 +103,19 @@ const ReviewForm = ({ productId, productName, onClose }) => {
 
                 {/* Comment */}
                 <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest ml-1">Write your testimony</label>
+                    <label className="text-sm font-medium text-gray-700 block">Your review</label>
                     <textarea
                         required
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
-                        className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 font-bold text-primary outline-none focus:border-primary transition-all text-sm min-h-[100px] resize-none"
+                        className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-black outline-none focus:border-primary transition-all text-sm min-h-[100px] resize-none"
                         placeholder="What do you think about the product quality, delivery, and overall service?"
                     />
                 </div>
 
                 {/* Photo Upload */}
                 <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-gray-400 uppercase tracking-widest ml-1">Add Visual Evidence (Optional)</label>
+                    <label className="text-sm font-medium text-gray-700 block">Add photos (optional, up to 3)</label>
                     <div className="flex flex-wrap gap-2">
                         {images.map((img, i) => (
                             <div key={i} className="w-16 h-16 rounded-xl border border-gray-100 overflow-hidden relative group">
@@ -141,9 +141,9 @@ const ReviewForm = ({ productId, productName, onClose }) => {
                 <button
                     disabled={isSubmitting || isUploading}
                     type="submit"
-                    className="w-full bg-[#8B4356] text-white py-4 rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-[#8B4356]/20 hover:bg-black transition-all disabled:opacity-50 mt-4"
+                    className="w-full bg-[#8B4356] text-white py-4 rounded-2xl font-semibold text-sm hover:bg-black transition-all disabled:opacity-50 mt-4"
                 >
-                    {isUploading ? 'Uploading photo...' : isSubmitting ? 'Submitting Testimony...' : 'Post Quality Review'}
+                    {isUploading ? 'Uploading photo...' : isSubmitting ? 'Submitting...' : 'Submit Review'}
                 </button>
             </form>
         </div>
