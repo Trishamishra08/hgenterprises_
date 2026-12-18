@@ -14,7 +14,7 @@ const DEPARTMENTS = [
 const TestimonialManagement = () => (
     <ContentCrudPage
         title="Testimonials"
-        description="Customer feedback shown in the home page “Customer Testimonials” section. Only entries switched on here are shown (product reviews appear on the product pages). Entries marked “Sample” are examples and start hidden: replace the name and text with a real customer's words, then show them."
+        description="Customer feedback shown in the home page “Customer Testimonials” section. Only entries switched on here are shown (product reviews appear on the product pages). Entries marked “Sample” are examples shown until you replace them with real customers' words, hide them or delete them."
         endpoint="/testimonials"
         publicLink="/"
         searchKeys={['name', 'text']}

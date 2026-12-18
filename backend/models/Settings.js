@@ -73,6 +73,7 @@ const settingsSchema = new mongoose.Schema({
     },
 
     testimonialSamplesAdded: { type: Boolean }, // example testimonials are created only once
+    testimonialSamplesShown: { type: Boolean }, // ...and switched on only once
 
     // Admin-managed social pages shown in the footer (Admin → Social Media)
     socialPages: [{
