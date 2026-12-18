@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import api from '../../../utils/api';
-import { TESTIMONIALS } from '../data/testimonialData';
+
+// From this many cards one row is wider than the screen, so it can scroll in a loop without visible repeats
+const LOOP_FROM = 7;
 
 const ROTATIONS = [-4, 3, -2.5, 4, -3, 2, -1.5, 3.5];
 const DEPT_LABEL = { jewellery: 'Jewellery', machines: 'Machines', tools: 'Tools' };
@@ -26,18 +28,22 @@ const PolaroidCard = ({ item }) => {
             <BinderClip />
             <div className="testimonial-polaroid-body">
                 <div className="testimonial-polaroid-photo">
-                    <img
-                        src={item.image}
-                        alt={item.productName
-                            ? `${item.name} — ${item.productName}`
-                            : `${item.name} with HG Enterprises`}
-                        loading="lazy"
-                        className="testimonial-polaroid-img"
-                    />
+                    {item.image ? (
+                        <img
+                            src={item.image}
+                            alt={item.productName ? `${item.name} — ${item.productName}` : item.name}
+                            loading="lazy"
+                            className="testimonial-polaroid-img"
+                        />
+                    ) : (
+                        <span aria-hidden="true" className="w-full h-full flex items-center justify-center bg-[#8B4356]/10 text-[#8B4356] text-6xl font-serif">
+                            {item.name.charAt(0).toUpperCase()}
+                        </span>
+                    )}
                 </div>
                 <div className="testimonial-polaroid-caption">
                     <h3 className="testimonial-polaroid-name">
-                        {item.age ? `${item.name}, ${item.age}` : item.name}
+                        {item.name}
                     </h3>
                     <p className="testimonial-polaroid-text">{item.text}</p>
                     {item.productName && (
@@ -67,44 +73,48 @@ const PolaroidCard = ({ item }) => {
     return body;
 };
 
-const mapReviewToCard = (review, index) => {
+const mapReviewToCard = (review) => {
     const product = review.productId || {};
     const productId = product._id || product.id || null;
     const productImage = product.image;
     const reviewImage = Array.isArray(review.images) && review.images[0] ? review.images[0] : null;
 
     return {
-        id: review._id || `review-${index}`,
+        id: `review-${review._id}`,
         name: review.userId?.name || 'Verified Buyer',
-        age: null,
-        image: reviewImage || productImage || TESTIMONIALS[index % TESTIMONIALS.length]?.image,
+        image: reviewImage || productImage || '',
         text: review.comment,
         productId: productId ? String(productId) : null,
         productName: product.name || null,
         department: product.department || null,
-        rotate: ROTATIONS[index % ROTATIONS.length],
     };
 };
 
+const mapTestimonialToCard = (t) => ({
+    id: `testimonial-${t._id}`,
+    name: t.name,
+    image: t.image || '',
+    text: t.text,
+    department: t.department || null,
+});
+
 const TestimonialSection = () => {
-    const [cards, setCards] = useState(TESTIMONIALS);
+    const [cards, setCards] = useState([]);
     const [dept, setDept] = useState('all');
 
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            try {
-                const { data } = await api.get('/products/reviews/featured?limit=24');
-                if (cancelled) return;
-                const mapped = (data || [])
-                    .filter((r) => r?.comment)
-                    .map(mapReviewToCard);
-                if (mapped.length > 0) {
-                    setCards(mapped);
-                }
-            } catch (err) {
-                console.warn('Testimonials feed unavailable, using defaults', err);
-            }
+            // Approved product reviews + testimonials added in Admin → Testimonials
+            const [reviews, testimonials] = await Promise.all([
+                api.get('/products/reviews/featured?limit=24').then((r) => r.data).catch(() => []),
+                api.get('/testimonials').then((r) => r.data).catch(() => []),
+            ]);
+            if (cancelled) return;
+            setCards([
+                ...(Array.isArray(reviews) ? reviews : []).filter((r) => r?.comment).map(mapReviewToCard),
+                ...(Array.isArray(testimonials) ? testimonials : []).map(mapTestimonialToCard),
+            ].map((card, i) => ({ ...card, rotate: ROTATIONS[i % ROTATIONS.length] })));
         })();
         return () => { cancelled = true; };
     }, []);
@@ -112,9 +122,9 @@ const TestimonialSection = () => {
     // Feedback from every department; tabs appear once reviews exist for more than one
     const departments = ['jewellery', 'machines', 'tools'].filter((d) => cards.some((c) => c.department === d));
     const shown = dept === 'all' ? cards : cards.filter((c) => c.department === dept);
-    const loopItems = shown.length > 0
-        ? (shown.length < 4 ? [...shown, ...shown, ...shown] : [...shown, ...shown])
-        : TESTIMONIALS;
+    const loops = shown.length >= LOOP_FROM;
+
+    if (cards.length === 0) return null;
 
     return (
         <section className="testimonial-clothesline-section" aria-label="Customer testimonials">
@@ -161,13 +171,19 @@ const TestimonialSection = () => {
                         />
                     </svg>
 
-                    <div className="testimonial-autoscroll-viewport">
-                        <div className="testimonial-autoscroll-track">
-                            {loopItems.map((item, index) => (
-                                <PolaroidCard key={`${item.id}-${index}`} item={item} />
-                            ))}
+                    {loops ? (
+                        <div className="testimonial-autoscroll-viewport">
+                            <div className="testimonial-autoscroll-track">
+                                {[...shown, ...shown].map((item, index) => (
+                                    <PolaroidCard key={`${item.id}-${index}`} item={item} />
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    ) : (
+                        <div className="testimonial-cards-track">
+                            {shown.map((item) => <PolaroidCard key={item.id} item={item} />)}
+                        </div>
+                    )}
                 </div>
             </div>
         </section>

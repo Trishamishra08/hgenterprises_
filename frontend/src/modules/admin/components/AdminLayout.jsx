@@ -235,6 +235,7 @@ const AdminLayout = ({ children }) => {
         { name: 'Stores', icon: Store, path: '/admin/stores' },
         { name: 'Suggestions Board', icon: MessageSquare, path: '/admin/suggestions' },
         { name: 'Reviews', icon: Star, path: '/admin/reviews' },
+        { name: 'Testimonials', icon: MessageSquare, path: '/admin/testimonials' },
         { name: 'Banners', icon: ImageIcon, path: '/admin/banners' },
         { name: 'Marketing Banners', icon: ImageIcon, path: '/admin/marketing-banners' },
         { name: 'Offers', icon: Ticket, path: '/admin/offers' },

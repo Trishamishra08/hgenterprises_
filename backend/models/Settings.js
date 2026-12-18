@@ -72,6 +72,8 @@ const settingsSchema = new mongoose.Schema({
         youtube: { type: String, default: '#' }
     },
 
+    testimonialSamplesAdded: { type: Boolean }, // example testimonials are created only once
+
     // Admin-managed social pages shown in the footer (Admin → Social Media)
     socialPages: [{
         platform: { type: String, default: 'other' },
