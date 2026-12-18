@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://hgenterprises.com/sitemap.xml
+Sitemap: https://hgenterprises.in/sitemap.xml

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useShop } from '../../../context/ShopContext';
+import { useAuth } from '../../../context/AuthContext';
+import toast from 'react-hot-toast';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Truck, CreditCard, Banknote, ShieldCheck, Lock, Plus, Check, MapPin, ChevronRight, LayoutDashboard, Gift, ArrowRight, X, Tag } from 'lucide-react';
 import api from '../../../utils/api';
@@ -13,13 +15,12 @@ const Checkout = () => {
         addAddress,
         defaultAddressId,
         coupons,
-        sendOTP,
-        verifyOTP,
         showNotification,
         registerPaidOrder,
         settings,
         orders
     } = useShop();
+    const { sendOTP, verifyOTP } = useAuth();
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -112,31 +113,45 @@ const Checkout = () => {
     // --- Login Handlers ---
     const handleSendOtp = async (e) => {
         e.preventDefault();
-        if (phoneNumber.length === 10) {
-            setLoading(true);
-            const res = await sendOTP(phoneNumber);
-            setLoading(false);
-            if (res.success) {
-                setLoginStep(2);
-                showNotification("OTP Sent!");
-            }
-        } else {
-            showNotification("Full phone number required");
+        if (loading) return;
+        if (phoneNumber.length !== 10) {
+            toast.error('Please enter a valid 10-digit mobile number');
+            return;
         }
+        setLoading(true);
+        const res = await sendOTP(phoneNumber);
+        setLoading(false);
+        if (!res.success) {
+            toast.error(res.message);
+            return;
+        }
+        if (!res.exists) {
+            // New customer: name and email are needed first, then they come back here
+            toast.error('No account found for this number. Please create an account to continue.');
+            navigate('/signup', { state: { from: '/checkout' } });
+            return;
+        }
+        setOtp(['', '', '', '', '', '']);
+        setLoginStep(2);
+        toast.success('OTP sent successfully');
     };
 
     const handleVerifyOtp = async (e) => {
         e.preventDefault();
+        if (loading) return;
         const enteredOtp = otp.join('');
-        if (enteredOtp.length === 6) {
-            setLoading(true);
-            const res = await verifyOTP({ phone: phoneNumber, otp: enteredOtp });
-            setLoading(false);
-            if (res.success) {
-                showNotification("Logged in!");
-            }
+        if (enteredOtp.length !== 6) {
+            toast.error('Please enter the 6-digit OTP');
+            return;
+        }
+        setLoading(true);
+        const res = await verifyOTP({ phone: phoneNumber, otp: enteredOtp });
+        setLoading(false);
+        if (res.success) {
+            toast.success('Logged in!');
         } else {
-            showNotification("6-digit OTP required");
+            toast.error(res.message);
+            setOtp(['', '', '', '', '', '']);
         }
     };
 
@@ -257,6 +272,17 @@ const Checkout = () => {
         paymentObject.open();
     };
 
+    // Logged in on this page: fill contact details that are still empty
+    useEffect(() => {
+        if (!user) return;
+        setFormData(prev => ({
+            ...prev,
+            name: prev.name || user.name || '',
+            phone: prev.phone || user.phone || '',
+            email: prev.email || user.email || '',
+        }));
+    }, [user]);
+
     // Pre-fill default address or existing selection
     useEffect(() => {
         if (user && addresses.length > 0) {
@@ -330,9 +356,10 @@ const Checkout = () => {
                                 </div>
                                 <button
                                     type="submit"
-                                    className="w-full bg-black text-white py-3.5 rounded-xl font-bold tracking-widest uppercase text-xs hover:bg-[#D39A9F] transition-all shadow-lg shadow-black/10 active:scale-95 transform"
+                                    disabled={loading}
+                                    className="w-full bg-black text-white py-3.5 rounded-xl font-bold tracking-widest uppercase text-xs hover:bg-[#D39A9F] transition-all shadow-lg shadow-black/10 active:scale-95 transform disabled:opacity-60 disabled:cursor-not-allowed"
                                 >
-                                    Send OTP
+                                    {loading ? 'Sending...' : 'Send OTP'}
                                 </button>
                             </form>
                         ) : (
@@ -352,9 +379,10 @@ const Checkout = () => {
                                 </div>
                                 <button
                                     type="submit"
-                                    className="w-full bg-black text-white py-3.5 rounded-xl font-bold tracking-widest uppercase text-xs hover:bg-[#D39A9F] transition-all shadow-lg shadow-black/10 active:scale-95 transform"
+                                    disabled={loading}
+                                    className="w-full bg-black text-white py-3.5 rounded-xl font-bold tracking-widest uppercase text-xs hover:bg-[#D39A9F] transition-all shadow-lg shadow-black/10 active:scale-95 transform disabled:opacity-60 disabled:cursor-not-allowed"
                                 >
-                                    Verify & Proceed
+                                    {loading ? 'Verifying...' : 'Verify & Proceed'}
                                 </button>
                                 <button
                                     type="button"
