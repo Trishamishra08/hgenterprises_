@@ -12,7 +12,7 @@ const DEPARTMENTS = [
 
 const TABS = [
     { id: 'guidelines', label: 'Guidelines', icon: BookOpen },
-    { id: 'policies', label: 'Govt. Policies', icon: ScrollText },
+    { id: 'policies', label: 'Policies', icon: ScrollText },
     { id: 'videos', label: 'Videos', icon: PlayCircle },
 ];
 
@@ -37,7 +37,7 @@ const ResourceCentre = () => {
         <div className="bg-white min-h-[70vh]">
             <div className="max-w-6xl mx-auto px-5 py-10">
                 <h1 className="text-3xl md:text-4xl font-serif font-bold text-zinc-900">Resource Centre</h1>
-                <p className="text-zinc-500 text-sm mt-2">Guides, government policies and videos to help you buy and use with confidence.</p>
+                <p className="text-zinc-500 text-sm mt-2">Guides, policies and videos to help you buy and use with confidence.</p>
 
                 <div className="flex gap-2 mt-8 border-b border-zinc-200 overflow-x-auto">
                     {TABS.map(({ id, label, icon: Icon }) => (
