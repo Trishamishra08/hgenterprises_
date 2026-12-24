@@ -79,7 +79,9 @@ const productSchema = new mongoose.Schema({
     rating: { type: Number, default: 0 },
     tag: { type: String },
     image: { type: String }, // Cloudinary URL
+    images: [{ type: String }], // Full gallery (max 5 in the admin form); images[0] is also saved as `image`
     hoverImage: { type: String }, // Cloudinary URL for hover state
+    video: { type: String, trim: true, default: '' }, // YouTube link or uploaded Cloudinary video URL
     unit: { type: String, default: 'pcs' },
     description: { type: String },
     benefits: [{ type: String }],

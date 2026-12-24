@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { upload, uploadToCloudinary, uploadDocument, uploadFileToCloudinary } = require('../config/cloudinary');
+const { upload, uploadToCloudinary, uploadDocument, uploadFileToCloudinary, signVideoUpload } = require('../config/cloudinary');
 const { authMiddleware, adminMiddleware } = require('../middleware/authMiddleware');
 const { applyWatermark } = require('../utils/watermark');
 const { prepareCatalogImage } = require('../utils/bgRemove');
@@ -22,6 +22,16 @@ router.post('/image', upload.single('image'), async (req, res) => {
         res.json({ url: result.secure_url, imageUrl: result.secure_url });
     } catch (error) {
         console.error('Upload route image processing failed:', error);
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// Product videos go straight from the admin's browser to Cloudinary using this short-lived signature
+router.get('/video-signature', authMiddleware, adminMiddleware, (req, res) => {
+    try {
+        res.json(signVideoUpload());
+    } catch (error) {
+        console.error('Video signature failed:', error);
         res.status(500).json({ message: error.message });
     }
 });

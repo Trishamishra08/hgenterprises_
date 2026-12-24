@@ -70,4 +70,21 @@ const uploadFileToCloudinary = (fileBuffer, { folder = 'HGEnterprises/documents'
     cloudinary.uploader.upload_stream(options, (error, result) => (error ? reject(error) : resolve(result))).end(fileBuffer);
 });
 
-module.exports = { cloudinary, upload, uploadToCloudinary, uploadDocument, uploadFileToCloudinary };
+/**
+ * Signs a direct browser -> Cloudinary video upload, so large videos never pass
+ * through this server (Nginx body limit, memory). The API secret stays here.
+ */
+const signVideoUpload = () => {
+    const params = {
+        allowed_formats: 'mp4,mov,webm',
+        folder: 'HGEnterprises/videos',
+        timestamp: Math.round(Date.now() / 1000),
+    };
+    const { cloud_name: cloudName, api_key: apiKey, api_secret: apiSecret } = cloudinary.config();
+    return {
+        uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/video/upload`,
+        fields: { ...params, api_key: apiKey, signature: cloudinary.utils.api_sign_request(params, apiSecret) },
+    };
+};
+
+module.exports = { signVideoUpload, cloudinary, upload, uploadToCloudinary, uploadDocument, uploadFileToCloudinary };

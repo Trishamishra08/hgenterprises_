@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Upload, X, Plus } from 'lucide-react';
 import { Trash2 } from 'lucide-react';
@@ -8,6 +9,7 @@ import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import api from '../../../utils/api';
 import toast from 'react-hot-toast';
+import { getProductVideo } from '../../../utils/productMedia';
 import { useShop } from '../../../context/ShopContext';
 import { MACHINE_FILTERS, TOOL_FILTERS } from '../../user/data/filterData';
 import { emptyJewellery, parseTags } from '../../../utils/jewelleryDetails';
@@ -29,6 +31,10 @@ const defaultJewelleryDetails = () => {
 };
 
 const quillModules = buildQuillModules({ blockquote: false });
+
+const MAX_PRODUCT_IMAGES = 5;
+const MAX_IMAGE_MB = 10; // matches the backend upload limit
+const MAX_VIDEO_MB = 40; // larger videos should go on YouTube
 
 const ItemEditor = () => {
     const { id } = useParams();
@@ -97,6 +103,7 @@ const ItemEditor = () => {
         toolType: 'None',
         subTool: 'None',
         hoverImage: '',
+        video: '',
         jewelleryDetails: defaultJewelleryDetails(),
         attributeOptions: [],
         specifications: [],
@@ -111,6 +118,9 @@ const ItemEditor = () => {
             isNewLaunch: false
         }
     });
+
+    // Number of uploads still running; saving is blocked until they finish so no photo is lost
+    const [pendingUploads, setPendingUploads] = useState(0);
 
     useEffect(() => {
         const fetchCategories = async () => {
@@ -173,6 +183,7 @@ const ItemEditor = () => {
                     ...data,
                     parentId: data.parentId || '',
                     hoverImage: data.hoverImage || '',
+                    video: data.video || '',
                     department: data.department || 'jewellery',
                     images: data.images?.length > 0 ? data.images : (data.image ? [data.image] : []),
                     categories: data.categories?.length > 0 ? data.categories : [{
@@ -208,28 +219,73 @@ const ItemEditor = () => {
     }, [id, isEditMode, isViewMode, isCategory, isSubcategory, isProduct]);
 
     const handleImageUpload = async (e) => {
-        const files = Array.from(e.target.files);
-        if (files.length === 0) return;
+        const selected = Array.from(e.target.files);
+        e.target.value = ''; // lets the same file be picked again after a failure
+        if (selected.length === 0) return;
 
-        toast.loading('Uploading assets...', { id: 'upload' });
+        const maxImages = isProduct ? MAX_PRODUCT_IMAGES : 1;
+        const files = selected.slice(0, Math.max(0, maxImages - formData.images.length));
+        const failed = [];
+
+        setPendingUploads(n => n + 1);
         try {
-            const uploadedUrls = [];
-            for (const file of files) {
-                const formDataUpload = new FormData();
-                formDataUpload.append('image', file);
-                const res = await api.post('/upload/image', formDataUpload, {
-                    headers: { 'Content-Type': 'multipart/form-data' }
-                });
-                uploadedUrls.push(res.data.imageUrl || res.data.url);
+            for (const [i, file] of files.entries()) {
+                toast.loading(`Uploading image ${i + 1} of ${files.length}...`, { id: 'upload' });
+                if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+                    failed.push(`${file.name} (over ${MAX_IMAGE_MB} MB)`);
+                    continue;
+                }
+                try {
+                    const formDataUpload = new FormData();
+                    formDataUpload.append('image', file);
+                    const res = await api.post('/upload/image', formDataUpload, {
+                        headers: { 'Content-Type': 'multipart/form-data' }
+                    });
+                    const url = res.data.imageUrl || res.data.url;
+                    // Add each photo as it finishes, so one failure does not lose the others
+                    setFormData(prev => ({ ...prev, images: [...prev.images, url].slice(0, maxImages) }));
+                } catch (error) {
+                    console.error("Upload error:", error);
+                    failed.push(file.name);
+                }
             }
-            setFormData(prev => ({
-                ...prev,
-                images: [...prev.images, ...uploadedUrls].slice(0, 5)
-            }));
-            toast.success('Assets uploaded successfully', { id: 'upload' });
+        } finally {
+            setPendingUploads(n => n - 1);
+        }
+
+        if (failed.length) toast.error(`Could not upload: ${failed.join(', ')}`, { id: 'upload', duration: 8000 });
+        else if (files.length < selected.length) toast.error(`Only ${maxImages} image(s) allowed; extra files were skipped`, { id: 'upload' });
+        else toast.success('Assets uploaded successfully', { id: 'upload' });
+    };
+
+    const handleVideoUpload = async (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
+            return toast.error(`Video must be under ${MAX_VIDEO_MB} MB. For longer videos, paste a YouTube link.`);
+        }
+
+        toast.loading('Uploading video...', { id: 'video-upload' });
+        setPendingUploads(n => n + 1);
+        try {
+            const { data: signed } = await api.get('/upload/video-signature');
+            const body = new FormData();
+            Object.entries(signed.fields).forEach(([key, value]) => body.append(key, value));
+            body.append('file', file);
+            // Plain axios: the admin login token must not be sent to Cloudinary
+            const res = await axios.post(signed.uploadUrl, body, {
+                onUploadProgress: ({ loaded, total }) => {
+                    if (total) toast.loading(`Uploading video... ${Math.round((loaded / total) * 100)}%`, { id: 'video-upload' });
+                }
+            });
+            setFormData(prev => ({ ...prev, video: res.data.secure_url }));
+            toast.success('Video uploaded successfully', { id: 'video-upload' });
         } catch (error) {
-            console.error("Upload error:", error);
-            toast.error('Failed to upload some assets', { id: 'upload' });
+            console.error("Video upload error:", error);
+            toast.error(error.response?.data?.error?.message || 'Failed to upload video', { id: 'video-upload' });
+        } finally {
+            setPendingUploads(n => n - 1);
         }
     };
 
@@ -238,6 +294,7 @@ const ItemEditor = () => {
         if (!file) return;
 
         toast.loading('Uploading hover asset...', { id: 'hover-upload' });
+        setPendingUploads(n => n + 1);
         try {
             const formDataUpload = new FormData();
             formDataUpload.append('image', file);
@@ -252,13 +309,18 @@ const ItemEditor = () => {
         } catch (error) {
             console.error("Hover upload error:", error);
             toast.error('Failed to upload hover asset', { id: 'hover-upload' });
+        } finally {
+            setPendingUploads(n => n - 1);
         }
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        if (pendingUploads > 0) return toast.error('Please wait, uploads are still in progress');
+
         if (isProduct) {
+            if (formData.video?.trim() && !getProductVideo(formData.video)) return toast.error('Please enter a valid YouTube link or upload a video');
             if (!formData.name?.trim()) return toast.error('Please enter the product title');
             if (!formData.categories?.[0]?.category) return toast.error('Please select a main category');
             if (!(Number(formData.sellingPrice) > 0)) return toast.error('Please enter the offer price');
@@ -281,6 +343,7 @@ const ItemEditor = () => {
                 }];
                 data.image = formData.images[0] || '';
                 data.hoverImage = formData.hoverImage || '';
+                data.video = (formData.video || '').trim();
                 data.unit = formData.unit || 'pcs';
 
                 // CRITICAL: Map selected category/subcategory for backend validation
@@ -460,6 +523,7 @@ const ItemEditor = () => {
 
     const jd = formData.jewelleryDetails || defaultJewelleryDetails();
     const isJewelleryDept = formData.department === 'jewellery';
+    const videoPreview = isProduct ? getProductVideo(formData.video) : null;
 
     // Products store the category NAME (e.g. "RINGS", "Hand Tools"). Match by name or id, ignoring case,
     // so older products and the dropdown always line up.
@@ -499,7 +563,7 @@ const ItemEditor = () => {
                                         )}
                                     </div>
                                 ))}
-                                {!isViewMode && formData.images.length < (isProduct ? 5 : 1) && (
+                                {!isViewMode && formData.images.length < (isProduct ? MAX_PRODUCT_IMAGES : 1) && (
                                     <label className="aspect-square rounded-none bg-white border border-dashed border-black/10 flex flex-col items-center justify-center cursor-pointer hover:border-gold/50 hover:bg-gold/5 transition-all group">
                                         <Upload className="w-5 h-5 text-gray-300 group-hover:text-gold transition-colors" />
                                         <span className="text-[8px] font-black text-gray-400 mt-2 uppercase tracking-widest font-serif italic">Upload Asset</span>
@@ -530,6 +594,37 @@ const ItemEditor = () => {
                                             <span className="text-[8px] font-black text-gray-400 mt-2 uppercase tracking-widest font-serif italic">Upload Hover Image</span>
                                             <input type="file" className="hidden" onChange={handleHoverImageUpload} accept="image/*" disabled={isViewMode} />
                                         </label>
+                                    )}
+                                </div>
+                            </FormSection>
+                        )}
+
+                        {isProduct && (
+                            <FormSection title="Product Video">
+                                <div className="space-y-3">
+                                    {videoPreview?.type === 'file' && (
+                                        <video src={videoPreview.src} poster={videoPreview.poster || undefined} controls playsInline preload="metadata" className="w-full aspect-video bg-black object-contain" />
+                                    )}
+                                    {videoPreview?.type === 'youtube' && (
+                                        <img src={videoPreview.poster} alt="Video preview" className="w-full aspect-video object-cover" />
+                                    )}
+                                    <Input
+                                        label="YouTube link"
+                                        value={formData.video || ''}
+                                        onChange={(e) => setFormData(prev => ({ ...prev, video: e.target.value }))}
+                                        placeholder="https://www.youtube.com/watch?v=..."
+                                        disabled={isViewMode}
+                                    />
+                                    {!isViewMode && (
+                                        <div className="flex items-center gap-4 text-[11px] font-semibold text-gray-700">
+                                            <label className="flex items-center gap-2 border border-gray-300 px-3 py-2 cursor-pointer hover:border-gold">
+                                                <Upload className="w-4 h-4" /> Or upload a video (max {MAX_VIDEO_MB} MB)
+                                                <input type="file" className="hidden" onChange={handleVideoUpload} accept="video/mp4,video/quicktime,video/webm" />
+                                            </label>
+                                            {formData.video && (
+                                                <button type="button" onClick={() => setFormData(prev => ({ ...prev, video: '' }))} className="text-red-600">Remove</button>
+                                            )}
+                                        </div>
                                     )}
                                 </div>
                             </FormSection>

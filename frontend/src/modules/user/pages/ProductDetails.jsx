@@ -9,7 +9,7 @@ import {
     ShieldCheck, Smile, Gift, ChevronDown, SlidersHorizontal,
     X, Camera, Check, ArrowLeft, ChevronRight, Info,
     Clock, RefreshCw, Award, Zap, Search, UserCircle, Home, Download, FileText, Sparkles,
-    Percent, Video, RotateCcw, CreditCard, Tag
+    Percent, Video, RotateCcw, CreditCard, Tag, Play
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { jsPDF } from 'jspdf';
@@ -36,6 +36,7 @@ import { DesignCraftsmanship, ProductGuidelines, RecentlyViewedStrip, FollowUs }
 import OfferBannerCarousel from '../components/OfferBannerCarousel';
 import InquiryModal from '../components/InquiryForm';
 import { hasRichContent, htmlToPlainText } from '../../../utils/richText';
+import { getProductImages, getProductVideo, hasBuiltInWatermark } from '../../../utils/productMedia';
 
 const ProductDetails = () => {
     const { id } = useParams();
@@ -258,9 +259,10 @@ const ProductDetails = () => {
         setMousePos({ x, y });
     };
 
-    const productImages = product?.images && product.images.length > 0
-        ? product.images
-        : [product?.image, product?.image, product?.image];
+    const productImages = getProductImages(product);
+    const productVideo = getProductVideo(product?.video);
+    // The video, when there is one, is the last item after the photos
+    const isVideoSelected = Boolean(productVideo) && selectedImgIdx === productImages.length;
 
     // UI states
     const [showSuccessSheet, setShowSuccessSheet] = useState(false);
@@ -460,6 +462,8 @@ const ProductDetails = () => {
 
     useEffect(() => {
         window.scrollTo(0, 0);
+        setSelectedImgIdx(0);
+        setIsZoomed(false);
     }, [id]);
 
     useEffect(() => {
@@ -520,7 +524,19 @@ const ProductDetails = () => {
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(img, 0, 0);
 
-                // Load and overlay the transparent brand logo at the bottom-left corner
+                const savePng = () => {
+                    const link = document.createElement('a');
+                    link.href = canvas.toDataURL('image/png');
+                    link.download = `${product.name.toLowerCase().replace(/\s+/g, '-')}.png`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    showNotification('Downloaded successfully with brand watermark!');
+                };
+
+                if (hasBuiltInWatermark(imageUrl)) return savePng();
+
+                // Older photos without a watermark: overlay the brand logo in the centre
                 const watermark = new Image();
                 watermark.src = watermarkLogo;
                 watermark.onload = () => {
@@ -552,17 +568,7 @@ const ProductDetails = () => {
                     // Reset
                     ctx.globalAlpha = 1.0;
 
-                    // Export to PNG data URL
-                    const pngUrl = canvas.toDataURL('image/png');
-
-                    const link = document.createElement('a');
-                    link.href = pngUrl;
-                    link.download = `${product.name.toLowerCase().replace(/\s+/g, '-')}.png`;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-
-                    showNotification('Downloaded successfully with brand watermark!');
+                    savePng();
                 };
             };
         } catch (error) {
@@ -1279,21 +1285,37 @@ const ProductDetails = () => {
                         <div className="lg:pl-10 xl:pl-14">
                         <div className="px-4 lg:px-0">
                             <div
-                                onClick={() => setIsZoomed(!isZoomed)}
+                                onClick={() => !isVideoSelected && setIsZoomed(!isZoomed)}
                                 onMouseMove={handleMouseMove}
                                 onMouseLeave={() => setIsZoomed(false)}
-                                className={`aspect-[1/1] bg-white rounded-[36px_4px_36px_4px] overflow-hidden shadow-sm relative group border border-[#F5E6E8]/30 max-h-[350px] mx-auto lg:mx-0 ${isZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
+                                className={`aspect-[1/1] bg-white rounded-[36px_4px_36px_4px] overflow-hidden shadow-sm relative group border border-[#F5E6E8]/30 max-h-[350px] mx-auto lg:mx-0 ${isVideoSelected ? '' : isZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
                             >
+                                {isVideoSelected ? (
+                                    productVideo.type === 'youtube' ? (
+                                        <iframe
+                                            src={productVideo.src}
+                                            title={`${product.name} video`}
+                                            className="w-full h-full bg-black"
+                                            allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                                            allowFullScreen
+                                        />
+                                    ) : (
+                                        <video src={productVideo.src} poster={productVideo.poster || undefined} controls playsInline preload="metadata" className="w-full h-full bg-black object-contain" />
+                                    )
+                                ) : (
                                 <motion.img
                                     key={selectedImgIdx}
+                                    alt={product.name}
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
                                     src={productImages[selectedImgIdx]}
                                     style={{
                                         transformOrigin: isZoomed ? `${mousePos.x}% ${mousePos.y}%` : 'center',
                                     }}
-                                    className={`w-full h-full object-cover transition-transform duration-250 ${isZoomed ? 'scale-[2.2]' : 'scale-100'} rounded-[36px_4px_36px_4px]`}
+                                    className={`w-full h-full object-contain transition-transform duration-250 ${isZoomed ? 'scale-[2.2]' : 'scale-100'} rounded-[36px_4px_36px_4px]`}
                                 />
+                                )}
+                                {!isVideoSelected && (<>
                                 <button
                                     onClick={(e) => { e.stopPropagation(); handleWishlist(); }}
                                     className="absolute top-4 right-4 flex items-center justify-center p-1.5 active:scale-90 transition-all z-10 text-zinc-600 hover:text-red-500 hover:scale-115"
@@ -1329,23 +1351,32 @@ const ProductDetails = () => {
                                 <div className="absolute top-4 left-4">
                                     <span className="bg-[#8B4356] text-white text-[6px] font-black uppercase tracking-[.3em] px-2 py-0.5 rounded-[4px_1px_4px_1px]">New Arrival</span>
                                 </div>
+                                </>)}
                             </div>
                         </div>
 
                         {/* Thumbnail Selector - Sharp & Compact */}
                         <div className="flex justify-center lg:justify-start gap-2 py-1 px-4 lg:px-0">
-                            {['FRONT', 'SIDE', 'DETAIL'].map((label, idx) => (
+                            {productImages.map((src, idx) => (
                                 <button
-                                    key={idx}
-                                    onClick={() => setSelectedImgIdx(idx % productImages.length)}
-                                    className="flex flex-col items-center gap-1"
+                                    key={src}
+                                    onClick={() => { setSelectedImgIdx(idx); setIsZoomed(false); }}
+                                    aria-label={`Show photo ${idx + 1}`}
+                                    className={`w-12 h-12 overflow-hidden border transition-all p-0.5 ${selectedImgIdx === idx ? 'border-[#8B4356] scale-105' : 'border-zinc-200'}`}
                                 >
-                                    <div className={`w-10 h-10 rounded-none overflow-hidden border transition-all p-0.5 ${selectedImgIdx === (idx % productImages.length) ? 'border-[#8B4356] scale-105' : 'border-white'}`}>
-                                        <img src={productImages[idx % productImages.length]} className="w-full h-full object-cover rounded-none" />
-                                    </div>
-                                    <span className={`text-[5.5px] font-black uppercase tracking-widest transition-colors ${selectedImgIdx === (idx % productImages.length) ? 'text-[#8B4356]' : 'text-zinc-300'}`}>{label}</span>
+                                    <img src={src} alt="" className="w-full h-full object-cover" />
                                 </button>
                             ))}
+                            {productVideo && (
+                                <button
+                                    onClick={() => { setSelectedImgIdx(productImages.length); setIsZoomed(false); }}
+                                    aria-label="Play product video"
+                                    className={`relative w-12 h-12 overflow-hidden border transition-all p-0.5 bg-black ${isVideoSelected ? 'border-[#8B4356] scale-105' : 'border-zinc-200'}`}
+                                >
+                                    {productVideo.poster && <img src={productVideo.poster} alt="" className="w-full h-full object-cover opacity-70" />}
+                                    <Play className="absolute inset-0 m-auto w-5 h-5 text-white fill-white" />
+                                </button>
+                            )}
                         </div>
                         </div>
 
