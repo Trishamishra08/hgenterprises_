@@ -79,6 +79,7 @@ import SectionManagement from './modules/admin/pages/SectionManagement';
 import SectionEditor from './modules/admin/pages/SectionEditor';
 import DynamicPageEditor from './modules/admin/pages/DynamicPageEditor';
 import PoliciesPagesHub from './modules/admin/pages/PoliciesPagesHub';
+import PolicyEditor from './modules/admin/pages/PolicyEditor';
 import TestimonialManagement from './modules/admin/pages/TestimonialManagement';
 import MarketingBannerManagement from './modules/admin/pages/MarketingBannerManagement';
 import PlatformSettingsPage from './modules/admin/pages/PlatformSettingsPage';
@@ -252,12 +253,14 @@ const AppContent = () => {
                     <Route path="/sections" element={<SectionManagement />} />
                     <Route path="/sections/:id" element={<SectionEditor />} />
                     <Route path="/pages" element={<PoliciesPagesHub />} />
+                    <Route path="/pages/new" element={<PolicyEditor />} />
+                    <Route path="/pages/custom/:id" element={<PolicyEditor />} />
                     <Route path="/pages/:pageId" element={<DynamicPageEditor />} />
                     <Route path="/settings" element={<GlobalSettings />} />
                     <Route path="/platform-settings" element={<PlatformSettingsPage />} />
                     <Route path="/attributes" element={<AttributeManagement />} />
                     <Route path="/social" element={<SocialMediaManager />} />
-                    <Route path="/policies" element={<ContentLibraryManager mode="policy" />} />
+                    <Route path="/policies" element={<Navigate to="/admin/pages" replace />} />
                     <Route path="/guidelines" element={<ContentLibraryManager mode="guideline" />} />
                     <Route path="/videos" element={<ContentLibraryManager mode="video" />} />
                     <Route path="/resources" element={<ContentLibraryManager mode="guideline" />} />

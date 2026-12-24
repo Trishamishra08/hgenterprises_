@@ -18,13 +18,6 @@ const DEPARTMENTS = [
 const VIDEO_DEPARTMENTS = [{ id: 'general', label: 'General' }, ...DEPARTMENTS];
 
 const MODES = {
-    policy: {
-        title: 'Government Policies',
-        subtitle: 'Policies added here appear in the website footer. Clicking one opens its full page.',
-        endpoint: '/policies',
-        noun: 'Policy',
-        publicPath: (item) => `/policies/${item.slug}`,
-    },
     guideline: {
         title: 'Guidelines',
         subtitle: 'Guidelines are shown to customers on the Jewellery, Tools and Machines guide pages.',
@@ -44,8 +37,8 @@ const MODES = {
 const emptyItem = (department, isVideo) => ({ _id: null, title: '', slug: '', content: '', youtubeUrl: '', description: '', order: 0, isActive: true, ...(isVideo ? { department: 'general' } : department ? { department } : {}) });
 
 /**
- * One admin screen for both Policies (flat list) and Guidelines (grouped by department),
- * since both are "titled rich-text pages the admin can add/edit/hide/delete".
+ * One admin screen for Guidelines (grouped by department) and Videos.
+ * Policies are managed in PoliciesPagesHub / PolicyEditor.
  */
 const ContentLibraryManager = ({ mode }) => {
     const cfg = MODES[mode];
@@ -193,7 +186,7 @@ const ContentLibraryManager = ({ mode }) => {
                                         value={selected.title}
                                         onChange={(e) => setSelected({ ...selected, title: e.target.value })}
                                         className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-primary"
-                                        placeholder={isVideo ? 'e.g. How to measure ring size' : isGuideline ? 'e.g. Gemstone Guide' : 'e.g. Lifetime Buyback Policy'}
+                                        placeholder={isVideo ? 'e.g. How to measure ring size' : isGuideline ? 'e.g. Gemstone Guide' : ''}
                                     />
                                 </label>
                                 <label className="block">

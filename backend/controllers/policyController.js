@@ -2,6 +2,9 @@ const Policy = require('../models/Policy');
 
 const slugify = (s) => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
+// Two policies cannot share a web address; say so plainly instead of showing the raw database error
+const saveError = (error, fallback) => (error.code === 11000 ? 'A policy with this name already exists' : fallback);
+
 exports.getPolicies = async (req, res) => {
     try {
         const admin = req.query.all === 'true';
@@ -24,9 +27,11 @@ exports.getPolicyBySlug = async (req, res) => {
 exports.createPolicy = async (req, res) => {
     try {
         const body = { ...req.body, slug: slugify(req.body.slug || req.body.title) };
+        // Hindi / Marathi names have no a-z letters to build an address from
+        if (!body.slug) body.slug = `policy-${Date.now().toString(36)}`;
         res.status(201).json(await Policy.create(body));
     } catch (error) {
-        res.status(400).json({ message: 'Error creating policy', error: error.message });
+        res.status(400).json({ message: saveError(error, 'Error creating policy'), error: error.message });
     }
 };
 
@@ -38,7 +43,7 @@ exports.updatePolicy = async (req, res) => {
         if (!policy) return res.status(404).json({ message: 'Policy not found' });
         res.json(policy);
     } catch (error) {
-        res.status(400).json({ message: 'Error updating policy', error: error.message });
+        res.status(400).json({ message: saveError(error, 'Error updating policy'), error: error.message });
     }
 };
 

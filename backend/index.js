@@ -65,7 +65,8 @@ app.use(cors({
     credentials: true
 }));
 // Keep the raw body: the Razorpay webhook signature is computed over the exact bytes received
-app.use(express.json({ verify: (req, res, buf) => { req.rawBody = buf; } }));
+// 5mb: policies and blogs can contain images pasted into the editor (the default 100kb rejects them)
+app.use(express.json({ limit: '5mb', verify: (req, res, buf) => { req.rawBody = buf; } }));
 
 // Database Connection
 mongoose.connect(process.env.MONGODB_URI)

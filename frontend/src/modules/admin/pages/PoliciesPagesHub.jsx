@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { FileText, ExternalLink, Pencil, Loader2, ScrollText, Plus, CheckCircle2, Clock } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { FileText, ExternalLink, Pencil, Loader2, ScrollText, CheckCircle2, Clock, Eye, EyeOff, Trash2 } from 'lucide-react';
 import PageHeader from '../components/common/PageHeader';
 import { DEFAULT_PAGE_CONTENT } from '../../../data/defaultPageContent';
 import api from '../../../utils/api';
@@ -31,6 +32,7 @@ const StatusBadge = ({ saved }) => saved ? (
  * Whatever is saved here is what customers see on the matching website page.
  */
 const PoliciesPagesHub = () => {
+    const navigate = useNavigate();
     const [savedPages, setSavedPages] = useState({});
     const [customPolicies, setCustomPolicies] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -46,12 +48,35 @@ const PoliciesPagesHub = () => {
             }
             if (policiesRes.status === 'fulfilled') {
                 const data = policiesRes.value.data;
-                setCustomPolicies(Array.isArray(data) ? data : (data?.policies || data?.items || []));
+                setCustomPolicies(Array.isArray(data) ? data : []);
+            } else {
+                toast.error('Could not load your added policies. Please refresh.');
             }
             setLoading(false);
         };
         load();
     }, []);
+
+    const toggleVisible = async (policy) => {
+        try {
+            const { data } = await api.put(`/policies/${policy._id}`, { isActive: !policy.isActive });
+            setCustomPolicies((prev) => prev.map((p) => (p._id === data._id ? data : p)));
+            toast.success(data.isActive ? 'Policy is now on the website' : 'Policy hidden from the website');
+        } catch {
+            toast.error('Could not update the policy');
+        }
+    };
+
+    const removePolicy = async (policy) => {
+        if (!window.confirm(`Delete "${policy.title}"? This cannot be undone.`)) return;
+        try {
+            await api.delete(`/policies/${policy._id}`);
+            setCustomPolicies((prev) => prev.filter((p) => p._id !== policy._id));
+            toast.success('Policy deleted');
+        } catch {
+            toast.error('Could not delete the policy');
+        }
+    };
 
     const pages = Object.entries(DEFAULT_PAGE_CONTENT).map(([id, page]) => ({ id, ...page, saved: savedPages[id] }));
 
@@ -59,7 +84,8 @@ const PoliciesPagesHub = () => {
         <div className="max-w-[1200px] mx-auto space-y-8 pb-20">
             <PageHeader
                 title="Policies & Pages"
-                subtitle="Edit any policy or information page. Saved changes appear on the website straight away."
+                subtitle="Add, edit, hide or delete policies. Changes appear on the website straight away."
+                action={{ label: 'Add New Policy', onClick: () => navigate('/admin/pages/new') }}
             />
 
             {loading ? (
@@ -98,47 +124,41 @@ const PoliciesPagesHub = () => {
                                         </div>
                                     </div>
                                 ))}
+                                {group.key === 'policy' && customPolicies.map((policy) => (
+                                    <div key={policy._id} className="flex flex-col sm:flex-row sm:items-center gap-3 p-4">
+                                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                                            <div className="p-2 bg-gray-50 rounded-lg text-[#3E2723]"><ScrollText className="w-4 h-4" /></div>
+                                            <div className="min-w-0">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <p className="font-bold text-gray-900 truncate">{policy.title}</p>
+                                                    <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-blue-50 text-blue-700">Added by you</span>
+                                                    {!policy.isActive && <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-red-50 text-red-600">Hidden</span>}
+                                                </div>
+                                                <p className="text-xs text-gray-500">/policies/{policy.slug}{policy.updatedAt && <> · Last saved {formatDateTime(policy.updatedAt)}</>}</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <button type="button" onClick={() => removePolicy(policy)} title="Delete" aria-label={`Delete ${policy.title}`} className="p-2 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50">
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                            <button type="button" onClick={() => toggleVisible(policy)} title={policy.isActive ? 'Hide from website' : 'Show on website'} aria-label={`${policy.isActive ? 'Hide' : 'Show'} ${policy.title}`} className="p-2 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-50">
+                                                {policy.isActive ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                                            </button>
+                                            {policy.isActive && (
+                                                <a href={`/policies/${policy.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 px-3 py-2 text-xs font-bold border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50">
+                                                    <ExternalLink className="w-3.5 h-3.5" /> View
+                                                </a>
+                                            )}
+                                            <Link to={`/admin/pages/custom/${policy._id}`} className="flex items-center gap-1 px-3 py-2 text-xs font-bold rounded-lg bg-[#3E2723] text-white hover:bg-[#5D4037]">
+                                                <Pencil className="w-3.5 h-3.5" /> Edit
+                                            </Link>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         </section>
                     ))}
 
-                    <section className="space-y-3">
-                        <div className="flex flex-wrap items-end justify-between gap-2">
-                            <div>
-                                <h2 className="text-lg font-bold text-gray-900">Other Policies</h2>
-                                <p className="text-xs text-gray-500">Extra policies you add yourself (e.g. Buyback, Certification, Govt. policies). Active ones are listed in the website footer.</p>
-                            </div>
-                            <Link to="/admin/policies" className="flex items-center gap-1 px-3 py-2 text-xs font-bold rounded-lg border border-[#3E2723] text-[#3E2723] hover:bg-[#3E2723] hover:text-white">
-                                <Plus className="w-3.5 h-3.5" /> Add / manage policies
-                            </Link>
-                        </div>
-                        <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100 overflow-hidden">
-                            {customPolicies.length === 0 ? (
-                                <p className="p-6 text-sm text-gray-500 text-center">No extra policies yet.</p>
-                            ) : customPolicies.map((policy) => (
-                                <div key={policy._id} className="flex flex-col sm:flex-row sm:items-center gap-3 p-4">
-                                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                                        <div className="p-2 bg-gray-50 rounded-lg text-[#3E2723]"><ScrollText className="w-4 h-4" /></div>
-                                        <div className="min-w-0">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <p className="font-bold text-gray-900 truncate">{policy.title}</p>
-                                                {policy.isActive === false && <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-red-50 text-red-600">Hidden</span>}
-                                            </div>
-                                            <p className="text-xs text-gray-500">/policies/{policy.slug}{policy.updatedAt && <> · Last saved {formatDateTime(policy.updatedAt)}</>}</p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <a href={`/policies/${policy.slug}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 px-3 py-2 text-xs font-bold border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50">
-                                            <ExternalLink className="w-3.5 h-3.5" /> View
-                                        </a>
-                                        <Link to="/admin/policies" className="flex items-center gap-1 px-3 py-2 text-xs font-bold rounded-lg bg-[#3E2723] text-white hover:bg-[#5D4037]">
-                                            <Pencil className="w-3.5 h-3.5" /> Edit
-                                        </Link>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
                 </>
             )}
         </div>

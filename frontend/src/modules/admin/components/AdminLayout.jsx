@@ -248,15 +248,7 @@ const AdminLayout = ({ children }) => {
             path: '/admin/pages',
             subItems: [
                 { name: 'All Policies & Pages', path: '/admin/pages', icon: ScrollText },
-                { name: 'Privacy Policy', path: '/admin/pages/privacy-policy', icon: FileText },
-                { name: 'Terms & Conditions', path: '/admin/pages/terms-conditions', icon: FileText },
-                { name: 'Return & Refund', path: '/admin/pages/return-refund-policy', icon: FileText },
-                { name: 'Shipping Policy', path: '/admin/pages/shipping-policy', icon: FileText },
-                { name: 'Cancellation Policy', path: '/admin/pages/cancellation-policy', icon: FileText },
-                { name: 'Jewelry Care', path: '/admin/pages/jewelry-care', icon: FileText },
-                { name: 'Warranty Info', path: '/admin/pages/warranty-info', icon: FileText },
-                { name: 'Our Craftsmanship', path: '/admin/pages/our-craftsmanship', icon: FileText },
-                { name: 'Customization', path: '/admin/pages/customization', icon: FileText },
+                { name: 'Add New Policy', path: '/admin/pages/new', icon: Plus },
                 { name: 'About Us', path: '/admin/about-us', icon: FileText },
             ]
         },
@@ -266,7 +258,6 @@ const AdminLayout = ({ children }) => {
             path: '/admin/resources',
             subItems: [
                 { name: 'Guidelines', path: '/admin/guidelines', icon: BookOpen },
-                { name: 'Govt. Policies', path: '/admin/policies', icon: ScrollText },
                 { name: 'Videos', path: '/admin/videos', icon: PlayCircle },
             ]
         },
