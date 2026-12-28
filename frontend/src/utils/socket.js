@@ -1,16 +1,7 @@
 import { io } from 'socket.io-client';
+import { SOCKET_URL } from './apiBase';
 
-const API_BASE_URL = (
-    import.meta.env.VITE_API_URL ||
-    (import.meta.env.PROD
-        ? 'https://hgenterprises.in/api'
-        : 'http://localhost:5001/api')
-).replace(/\/$/, '');
-
-/** Socket.IO attaches to the same host as the API (without /api). */
-export const SOCKET_URL =
-    import.meta.env.VITE_SOCKET_URL ||
-    API_BASE_URL.replace(/\/api$/, '');
+export { SOCKET_URL };
 
 let socketInstance = null;
 

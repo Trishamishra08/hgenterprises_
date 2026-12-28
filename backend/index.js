@@ -146,6 +146,9 @@ app.use('/api/documents', require('./routes/documentRoutes'));
 // Error Handling Middleware
 app.use((err, req, res, next) => {
     console.error(err.stack);
+    if (err.type === 'entity.too.large') {
+        return res.status(413).json({ message: 'This content is too large to save. Please use fewer or smaller images.' });
+    }
     res.status(500).json({ message: 'Internal Server Error', error: err.message });
 });
 

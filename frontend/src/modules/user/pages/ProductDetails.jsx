@@ -536,40 +536,16 @@ const ProductDetails = () => {
 
                 if (hasBuiltInWatermark(imageUrl)) return savePng();
 
-                // Older photos without a watermark: overlay the brand logo in the centre
-                const watermark = new Image();
-                watermark.src = watermarkLogo;
-                watermark.onload = () => {
-                    // Center watermark
-                    const wmWidth = canvas.width * 0.30;
-                    const wmHeight = watermark.naturalHeight * (wmWidth / watermark.naturalWidth);
-
-                    // Center position
-                    const x = (canvas.width - wmWidth) / 2;
-                    const y = (canvas.height - wmHeight) / 2;
-
-                    const fontSize = Math.round(canvas.width * 0.035);
-
-                    // Draw logo at low opacity
-                    ctx.globalAlpha = 0.45;
-                    ctx.drawImage(watermark, x, y, wmWidth, wmHeight);
-
-                    // Draw brand text below the logo with white fill + dark shadow for readability on any bg
-                    ctx.globalAlpha = 1.0;
-                    ctx.font = `bold ${fontSize}px "Cinzel", "Georgia", serif`;
-                    ctx.textAlign = 'center';
-                    // Shadow pass
-                    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-                    ctx.fillText('HG ENTERPRISES', canvas.width / 2 + 2, y + wmHeight + fontSize + 2);
-                    // Actual text in gold
-                    ctx.fillStyle = '#D4AF37';
-                    ctx.fillText('HG ENTERPRISES', canvas.width / 2, y + wmHeight + fontSize);
-
-                    // Reset
-                    ctx.globalAlpha = 1.0;
-
-                    savePng();
-                };
+                // Older photos without a watermark: add the brand name in the centre
+                const fontSize = Math.round(Math.min(canvas.width, canvas.height) * 0.065);
+                ctx.font = `bold ${fontSize}px Georgia, serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.fillText('HG ENTERPRISES', canvas.width / 2 + 2, canvas.height / 2 + 2);
+                ctx.fillStyle = 'rgba(212,175,55,0.65)';
+                ctx.fillText('HG ENTERPRISES', canvas.width / 2, canvas.height / 2);
+                savePng();
             };
         } catch (error) {
             console.error('Download error:', error);

@@ -1,14 +1,5 @@
 import axios from 'axios';
-
-// Vite replaces these at build time.
-// Local: http://localhost:5001/api
-// Production build: main server (the old Render backend is outdated, do not use it)
-const API_BASE_URL = (
-    import.meta.env.VITE_API_URL ||
-    (import.meta.env.PROD
-        ? 'https://hgenterprises.in/api'
-        : 'http://localhost:5001/api')
-).replace(/\/$/, '');
+import { API_BASE_URL } from './apiBase';
 
 const api = axios.create({
     baseURL: API_BASE_URL,

@@ -10,6 +10,7 @@ import 'react-quill-new/dist/quill.snow.css';
 import api from '../../../utils/api';
 import toast from 'react-hot-toast';
 import { getProductVideo } from '../../../utils/productMedia';
+import { uploadEmbeddedImages, saveErrorMessage } from '../../../utils/editorImages';
 import { useShop } from '../../../context/ShopContext';
 import { MACHINE_FILTERS, TOOL_FILTERS } from '../../user/data/filterData';
 import { emptyJewellery, parseTags } from '../../../utils/jewelleryDetails';
@@ -330,7 +331,7 @@ const ItemEditor = () => {
         try {
             const endpoint = isCategory ? '/categories' : (isSubcategory ? '/subcategories' : '/products');
 
-            let data = { ...formData };
+            let data = { ...formData, description: await uploadEmbeddedImages(formData.description) };
 
             // Map simple fields to variant collection for Product schema compatibility
             if (isProduct) {
@@ -420,7 +421,7 @@ const ItemEditor = () => {
             navigate(backPath);
         } catch (error) {
             console.error("Error saving resource:", error);
-            toast.error(`Error: ${error.response?.data?.message || 'Failed to save resource'}`);
+            toast.error(`Error: ${saveErrorMessage(error, 'Failed to save resource')}`);
         }
     };
 

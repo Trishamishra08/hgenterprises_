@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import PageHeader from '../components/common/PageHeader';
 import { buildQuillModules, quillFormats } from '../../../utils/quillConfig';
 import { hasRichContent } from '../../../utils/richText';
+import { uploadEmbeddedImages, saveErrorMessage } from '../../../utils/editorImages';
 import { getYouTubeId } from '../../../utils/youtube';
 import api from '../../../utils/api';
 
@@ -51,15 +52,16 @@ const PolicyEditor = () => {
         if (youtubeUrl && !getYouTubeId(youtubeUrl)) return toast.error('Please enter a valid YouTube link');
         if (!hasRichContent(policy.content) && !youtubeUrl) return toast.error('Please write the policy content');
 
-        const payload = { title, youtubeUrl, content: policy.content, order: Number(policy.order) || 0, isActive: policy.isActive };
         setSaving(true);
         try {
+            const content = await uploadEmbeddedImages(policy.content);
+            const payload = { title, youtubeUrl, content, order: Number(policy.order) || 0, isActive: policy.isActive };
             if (id) await api.put(`/policies/${id}`, payload);
             else await api.post('/policies', payload);
             toast.success(payload.isActive ? 'Policy saved and live on the website' : 'Policy saved (hidden from the website)');
             navigate(HUB_PATH);
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Could not save the policy');
+            toast.error(saveErrorMessage(error, 'Could not save the policy'));
         } finally {
             setSaving(false);
         }

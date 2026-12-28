@@ -8,6 +8,7 @@ import { Plus, Save, Trash2, Eye, EyeOff, FileText, ExternalLink, PlayCircle } f
 import toast from 'react-hot-toast';
 import api from '../../../utils/api';
 import { getYouTubeId } from '../../../utils/youtube';
+import { uploadEmbeddedImages, saveErrorMessage } from '../../../utils/editorImages';
 
 const DEPARTMENTS = [
     { id: 'jewellery', label: 'Jewellery' },
@@ -83,6 +84,7 @@ const ContentLibraryManager = ({ mode }) => {
             delete payload.__v;
             if (!payload.slug) delete payload.slug; // server derives it from the title
             if (isVideo) { delete payload.slug; delete payload.content; }
+            else payload.content = await uploadEmbeddedImages(payload.content);
             const res = selected._id
                 ? await api.put(`${cfg.endpoint}/${selected._id}`, payload)
                 : await api.post(cfg.endpoint, payload);
@@ -90,7 +92,7 @@ const ContentLibraryManager = ({ mode }) => {
             setSelected(res.data);
             load();
         } catch (err) {
-            toast.error(err.response?.data?.error || `Failed to save ${cfg.noun.toLowerCase()}`);
+            toast.error(err.response?.data?.error || saveErrorMessage(err, `Failed to save ${cfg.noun.toLowerCase()}`));
         } finally {
             setSaving(false);
         }

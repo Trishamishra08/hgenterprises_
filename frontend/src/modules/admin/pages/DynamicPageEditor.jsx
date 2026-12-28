@@ -7,6 +7,7 @@ import { Save, ArrowLeft, Layout, Type, Image as ImageIcon, ExternalLink, Rotate
 import PageHeader from '../components/common/PageHeader';
 import { DEFAULT_PAGE_CONTENT, defaultPageHtml } from '../../../data/defaultPageContent';
 import { hasRichContent } from '../../../utils/richText';
+import { uploadEmbeddedImages, saveErrorMessage } from '../../../utils/editorImages';
 
 import api from '../../../utils/api';
 import toast from 'react-hot-toast';
@@ -86,12 +87,13 @@ const DynamicPageEditor = () => {
         try {
             setSaving(true);
             toast.loading('Saving changes...', { id: 'save-page' });
-            const res = await api.put(`/pages/${pageId}`, { title: title.trim(), content });
+            const res = await api.put(`/pages/${pageId}`, { title: title.trim(), content: await uploadEmbeddedImages(content) });
             setSaved(res.data);
+            setContent(res.data.content);
             toast.success('Saved. The website now shows this version.', { id: 'save-page' });
         } catch (error) {
             console.error('Error saving page:', error);
-            toast.error(error?.response?.data?.message || 'Failed to save page content.', { id: 'save-page' });
+            toast.error(saveErrorMessage(error, 'Failed to save page content.'), { id: 'save-page' });
         } finally {
             setSaving(false);
         }

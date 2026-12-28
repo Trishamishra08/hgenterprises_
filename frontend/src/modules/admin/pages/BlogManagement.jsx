@@ -7,6 +7,7 @@ import 'react-quill-new/dist/quill.snow.css';
 import { buildQuillModules } from '../../../utils/quillConfig';
 import PageHeader from '../components/common/PageHeader';
 import api from '../../../utils/api';
+import { uploadEmbeddedImages, saveErrorMessage } from '../../../utils/editorImages';
 import { toast } from 'react-hot-toast';
 
 const BlogManagement = () => {
@@ -81,17 +82,18 @@ const BlogManagement = () => {
     const handleSave = async (e) => {
         e.preventDefault();
         try {
-            if (formData._id) {
-                await api.put(`/blogs/admin/${formData._id}`, formData);
+            const blog = { ...formData, content: await uploadEmbeddedImages(formData.content) };
+            if (blog._id) {
+                await api.put(`/blogs/admin/${blog._id}`, blog);
                 toast.success('Blog updated');
             } else {
-                await api.post('/blogs/admin/create', formData);
+                await api.post('/blogs/admin/create', blog);
                 toast.success('Blog created');
             }
             fetchBlogs();
             setIsEditing(false);
         } catch (error) {
-            toast.error('Failed to save blog');
+            toast.error(saveErrorMessage(error, 'Failed to save blog'));
         }
     };
 
