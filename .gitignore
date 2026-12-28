@@ -24,4 +24,3 @@ config.bat
 # Local env / editor settings
 frontend/.env
 frontend/.env.production
-.vscode/settings.json

@@ -1,32 +1,28 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, Minus } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import api from '../../../utils/api';
+
+const HOME_FAQ_COUNT = 6;
 
 const FAQSection = () => {
     const [activeFaq, setActiveFaq] = useState(null);
 
-    const faqs = [
-        {
-            question: "Is your jewellery made of real silver?",
-            answer: "Yes, all our jewellery is crafted from high-quality 925 Sterling Silver. Each piece comes with a hallmark stamp of authenticity so you can shop with confidence."
-        },
-        {
-            question: "How do I take care of my silver jewellery?",
-            answer: "To keep your silver shining, store it in the provided zip-lock bag when not in use. Avoid direct contact with perfumes, lotions, and harsh chemicals. You can gently clean it with a soft cloth."
-        },
-        {
-            question: "Do you offer a warranty on the plating?",
-            answer: "Absolutely! We offer a 6-month warranty on the gold and rose gold plating of our silver jewellery. If you face any issues, just reach out to us."
-        },
-        {
-            question: "What is your return and exchange policy?",
-            answer: "We offer a hassle-free 7-day return and exchange policy. If you are not completely satisfied with your purchase, you can return it in its original condition within 7 days."
-        }
-    ];
+    const [faqs, setFaqs] = useState([]);
+
+    // Same questions the admin manages in Admin → FAQ; the full list is on the Help page
+    useEffect(() => {
+        api.get('/faqs')
+            .then(({ data }) => setFaqs(data.filter((f) => f.status === 'Active').slice(0, HOME_FAQ_COUNT)))
+            .catch(() => setFaqs([]));
+    }, []);
 
     const toggleFaq = (index) => {
         setActiveFaq(activeFaq === index ? null : index);
     };
+
+    if (faqs.length === 0) return null;
 
     return (
         <section className="py-8 bg-[#FAF9F6] relative overflow-hidden">
@@ -45,7 +41,7 @@ const FAQSection = () => {
                 <div className="space-y-3 md:space-y-4">
                     {faqs.map((faq, index) => (
                         <div
-                            key={index}
+                            key={faq._id}
                             className={`bg-white rounded-xl md:rounded-2xl border transition-all duration-300 ${activeFaq === index
                                 ? 'border-[#722F37] shadow-[0_10px_30px_rgba(114,47,55,0.1)]'
                                 : 'border-transparent shadow-sm hover:shadow-md'
@@ -82,6 +78,9 @@ const FAQSection = () => {
                             </AnimatePresence>
                         </div>
                     ))}
+                </div>
+                <div className="text-center mt-6">
+                    <Link to="/help" className="text-sm font-semibold text-[#722F37] underline underline-offset-4">View all FAQs</Link>
                 </div>
             </div>
         </section>
